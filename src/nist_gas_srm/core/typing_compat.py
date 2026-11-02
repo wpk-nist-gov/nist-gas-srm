@@ -7,6 +7,13 @@ if sys.version_info >= (3, 12):
 else:
     from typing_extensions import override
 
+
+if sys.version_info >= (3, 15):
+    from typing import TypedDict
+else:
+    from typing_extensions import TypedDict
+
 __all__ = [
+    "TypedDict",
     "override",
 ]

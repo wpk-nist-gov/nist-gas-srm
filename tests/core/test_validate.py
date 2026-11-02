@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         (1, 1),
         (np.nan, None),
         (nan, None),
+        (1 + 1j, 1 + 1j),
     ],
 )
 def test_validate_nan_to_none(x: object, expected: object) -> None:
@@ -58,10 +59,17 @@ def test_validate_timestamp(x: str, expected: str) -> None:
         (None, False),
         (nan, False),
         (np.nan, False),
+        ("hello", pytest.raises(ValueError, match=r"Bad string value.*")),
+        (1 + 1j, 1 + 1j),
+        (1.0, 1.0),
     ],
 )
-def test_validate_test_out(x: object, expected: object) -> None:
-    assert validate.validate_test_out(x) == expected
+def test_validate_test_out(x: object, expected: Any) -> None:
+    if not isinstance(expected, pytest.RaisesExc):
+        expected = nullcontext(expected)
+
+    with expected as out:  # pyright: ignore[reportUnknownVariableType]
+        assert validate.validate_test_out(x) == out
 
 
 @pytest.mark.parametrize(

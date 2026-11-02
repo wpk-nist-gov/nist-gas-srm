@@ -19,13 +19,30 @@ if TYPE_CHECKING:
     T = TypeVar("T")
 
 
-# * Dataframe/excel utils
-SRM_PATTERN = re.compile(
-    r"(?P<srm_number>\d+)(?P<batch>\w+)?(:?-(?P<lot>\w*))?",
-    flags=re.IGNORECASE,
-)
-
 JSON_PATTERN = re.compile(r".*\{.*\}.*", flags=re.DOTALL)
+
+SRM_PATTERN = re.compile(
+    r"""
+(?:srm)?        # Optional prefix
+(?P<srm_number> # SRM number
+  \d+
+)
+(?P<batch>      # Optional batch
+  \w+
+)?
+(?:-            # Lot number
+  (?P<lot>
+    [a-z0-9_-]+
+  )
+)?
+(?:\.(r|v)      # Optional revision/version
+  (?P<version>
+    \S+
+  )
+)?
+""",
+    flags=re.IGNORECASE | re.VERBOSE,
+)
 
 
 def flatten_dict(
@@ -74,6 +91,7 @@ def unflatten_dict(flat_dict: dict[str, Any], separator: str = ".") -> dict[str,
 def get_in(
     keys: str | Iterable[Hashable],
     nested_dict: Mapping[Any, Any],
+    *,
     split: str | None = ".",
     default: Any | MissingType = MISSING,
     factory: Callable[[], Any] | None = None,
@@ -109,5 +127,5 @@ def get_in(
         if default is not MISSING:
             return default
 
-    msg = f"Keys {keys} not found and no default or factory"
+    msg = f"Keys {list(keys)} not found and no default or factory"
     raise ValueError(msg)

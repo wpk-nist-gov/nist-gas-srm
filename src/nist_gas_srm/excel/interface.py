@@ -2,7 +2,6 @@
 # ruff:file-ignore[assert]
 
 import contextlib
-import re
 from collections.abc import Callable, Hashable, Sequence
 from enum import StrEnum
 from functools import cache
@@ -21,9 +20,6 @@ from .utils import (
     simple_write_to_excel,
     strip_trailing_numbers as func_strip_trailing_numbers,
 )
-
-RCERT_PATTERN = re.compile(r"^rcert\.")
-STANDARD_ANALYSIS_PATTERN = re.compile(r"^standard_analysis\.")
 
 
 class SheetNames(StrEnum):

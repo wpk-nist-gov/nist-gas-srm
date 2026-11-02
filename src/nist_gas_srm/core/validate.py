@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     T = TypeVar("T")
 
 
+# * Dataframe/excel utils
 def validate_nan_to_none(x: Any) -> Any:
     """Convert possible nan value to None"""
     if x is None or isinstance(x, str):
@@ -33,7 +34,7 @@ def validate_timestamp(x: str | None) -> str:
     return x
 
 
-def validate_test_out(x: Any) -> Any:  # ruff: ignore[too-many-return-statements]
+def validate_test_out(x: Any) -> Any:
     if x is None:
         return False
 
@@ -42,7 +43,8 @@ def validate_test_out(x: Any) -> Any:  # ruff: ignore[too-many-return-statements
             return True
         if x.lower() == "in":
             return False
-        return x
+        msg = f"Bad string value {x}"
+        raise ValueError(msg)
 
     if isinstance(x, bool):
         return x

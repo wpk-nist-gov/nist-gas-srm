@@ -345,6 +345,8 @@ exclude = [
     ".tox/**",
     ".venv/**",
 ]
+# needed for closed typed dicts
+enableExperimentalFeatures = true
 enableTypeIgnoreComments = false
 deprecateTypingAliases = true
 reportCallInDefaultInitializer = true

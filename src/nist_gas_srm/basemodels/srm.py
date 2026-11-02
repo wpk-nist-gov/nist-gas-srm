@@ -121,7 +121,7 @@ class SRMBase(SQLModel):
     srm_number: int = Field(index=True)
     batch: OptionalLowerString = None
     lot: LowerString
-    revision: str | None = None
+    version: str | None = None
 
     timestamp: Annotated[datetime, BeforeValidator(validate_timestamp)] = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False),
@@ -163,12 +163,14 @@ class SRMQuery(FromSRMQuery):
     srm_number: int | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
+    version: OptionalLowerString = None
 
 
 class SRMQueryFuzzy(SQLModel):
     srm_number: int | str | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
+    version: OptionalLowerString = None
 
 
 # * Public combinations
