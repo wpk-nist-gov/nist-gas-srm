@@ -198,6 +198,10 @@ class SRMCreate(SRMBase, FromSRMQuery):
                 raise ValueError(msg)
 
         srm_query = data.pop("srm_query")
+        if isinstance(srm_query, float):
+            srm_query = int(srm_query)
+        srm_query = str(srm_query)
+
         data["lot"] = sample_id_to_lot(lot_template)
 
         data.update(kwargs)

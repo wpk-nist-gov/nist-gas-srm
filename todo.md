@@ -17,7 +17,7 @@
 
 ## Authentication
 
-- [ ] Okta authentication
+- [ ] Okta authentication qq
 
 ## Style
 
@@ -38,11 +38,20 @@
 
 ## Right now
 
-- [ ] Get data
-- [ ] Testing
-- [ ] Plotting
+- [x] Get data
+- [ ] Testing (in progress)
+- [ ] Plotting (discussed. Get API to brandon)
 - [ ] ROA
-- [ ] Connect to SRM
+- [ ] Connect to SRM (Talking with Angela)
 
 - [ ] Talk to angela about connecting to SRM database/web-api
-- [ ]
+- [ ] What to do with multiple versions...
+
+## New to do
+
+- [ ] Cylinder ID = Vendor
+- [ ] Serial number = NIST specific
+- [ ] Add Cylinder ID and serial number.
+- [ ] check sample ID vs sample Number
+
+- [ ] Talk to Jared about gas cylinder inventory database.

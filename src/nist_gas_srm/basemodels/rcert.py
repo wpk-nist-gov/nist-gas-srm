@@ -119,7 +119,11 @@ class RCertSRMValuesCreate(RCertSRMValuesBase, SQLDataFrameInterface):
             "pd.DataFrame",
             pd.pivot(df.assign(dummy=0).set_index("dummy"), columns="name")["value"],
         )
-        return new.rename_axis(columns=None, index=None)
+
+        # TODO(wpk): total hack for now
+        return new.rename_axis(columns=None, index=None).rename(
+            columns={"Degrees of Freedom": "uHistorical"}
+        )
 
     @override
     @classmethod
@@ -304,9 +308,14 @@ class RCertAdditionalLotStandardsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
-        return cls._get_optional_frame(
+        out = cls._get_optional_frame(
             excelfile, usecols="A:E", skiprows=skipper(lower=71, upper=75)
         )
+
+        # some older versions have different name:
+        if out is not None:
+            return out.rename(columns={"Additional Lot Standards": "Additional LSs"})
+        return out
 
     @override
     @classmethod
