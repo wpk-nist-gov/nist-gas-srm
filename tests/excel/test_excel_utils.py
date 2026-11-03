@@ -72,8 +72,11 @@ def test_maybe_dropna(df: pd.DataFrame | None) -> None:
         pd.testing.assert_frame_equal(out, df.dropna(how="any"))
 
 
+EXAMPLE_PATHS = ["example_data.xls", "example_data.xlsx"]
+
+
 EXCEL_PATH_MARK = pytest.mark.parametrize(
-    "example_excelfile_path", ["example_data.xls", "example_data.xlsx"], indirect=True
+    "example_excelfile_path", EXAMPLE_PATHS, indirect=True
 )
 
 
@@ -88,21 +91,32 @@ def test_get_frame(
     pd.testing.assert_frame_equal(a, b)
 
 
-# ruff:file-ignore[commented-out-code]
-# @EXCEL_PATH_MARK
-# @pytest.mark.parametrize(
-#     ("sheet_name", "rowx", "colx", "expected"),
-#     [
-#         ("Ratio Data", 16, "L", 472),
-#     ]
+@EXCEL_PATH_MARK
+@pytest.mark.parametrize(
+    ("sheet_name", "rowx", "colx", "expected"),
+    [
+        ("Ratio Data", 16, "L", 472),
+    ],
+)
+def test_get_value_from_worksheet(
+    example_excelfile: pd.ExcelFile,
+    sheet_name: str,
+    rowx: int,
+    colx: str | int,
+    expected: Any,
+) -> None:
 
-# )
-# def test_get_value_from_worksheet(
-#         example_excelfile: pd.ExcelFile,
-#         sheet_name: str,
-#         rowx: int,
-#         colx: str | int,
-#         expected: Any,
-# ) -> None:
+    assert (
+        mod.get_value_from_worksheet(
+            example_excelfile, sheet_name=sheet_name, rowx=rowx, colx=colx
+        )
+        == expected
+    )
 
-#     assert mod.get_value_from_worksheet(example_excelfile, sheet_name=sheet_name, rowx=rowx, colx=colx) == expected
+
+@EXCEL_PATH_MARK
+def test_as_excelfile(
+    example_excelfile_path: Path,
+) -> None:
+    with mod.as_excelfile(example_excelfile_path) as xls:
+        assert isinstance(xls, pd.ExcelFile)

@@ -95,11 +95,13 @@ def get_value_from_worksheet(
 @contextmanager
 def as_excelfile(
     path_or_excelfile: Path | BytesIO | pd.ExcelFile,
+    **kwargs: Any,
 ) -> Generator[pd.ExcelFile]:
     if isinstance(path_or_excelfile, pd.ExcelFile):
         yield path_or_excelfile
     else:
-        yield pd.ExcelFile(path_or_excelfile)
+        with pd.ExcelFile(path_or_excelfile, **kwargs) as xls:
+            yield xls
 
 
 def get_frame_with_len_check(

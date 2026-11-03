@@ -433,6 +433,7 @@ filterwarnings = [
     ignore: The xlrd engine is deprecated and will be removed in a future version. Use the calamine engine \
     instead:pandas.errors.Pandas4Warning\
     """,
+    "ignore: Call to deprecated function get_sheet_by_name:DeprecationWarning",
 ]
 log_level = "INFO"
 log_cli_level = "INFO"
