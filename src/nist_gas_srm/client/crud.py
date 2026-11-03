@@ -172,6 +172,7 @@ def upload_excel_file(
     | basemodels.srm.SRMQuery
     | MissingType = MISSING,
     upload_name: str | MissingType = MISSING,
+    infer_from_file: bool = False,
 ) -> Response:
     if client is None:
         with _get_client() as client_:
@@ -183,18 +184,30 @@ def upload_excel_file(
                 lot=lot,
                 srm_query=srm_query,
                 upload_name=upload_name,
+                infer_from_file=infer_from_file,
             )
 
     if srm_query is not MISSING:  # pylint: disable=consider-ternary-expression
-        srm_query_str = (
+        srm_query_model = (
             basemodels.srm.SRMCreate.from_srm_query(srm_query)
             if isinstance(srm_query, str)
             else srm_query
-        ).model_dump_json(exclude_unset=True)
+        )
     else:
-        srm_query_str = basemodels.srm.SRMQuery.from_params_exclude_missing(
+        srm_query_model = basemodels.srm.SRMQuery.from_params_exclude_missing(
             srm_number=srm_number, batch=batch, lot=lot
-        ).model_dump_json(exclude_unset=True)
+        )
+
+    if infer_from_file:
+        if not isinstance(path_or_buffer, Path):
+            msg = "Infer from binary stream not yet supported"
+            raise NotImplementedError(msg)
+
+        srm_query_model = basemodels.srm.SRMCreate.from_excel(
+            path_or_buffer, **srm_query_model.model_dump(exclude_unset=True)
+        )
+
+    srm_query_str = srm_query_model.model_dump_json(exclude_unset=True)
 
     func = partial(client.post, "/srms/files", data={"srm_query": srm_query_str})
     mime_type = "application/vnd.ms-excel"

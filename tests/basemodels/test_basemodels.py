@@ -14,6 +14,10 @@ from nist_gas_srm import basemodels
         ("123a-b", {"srm_number": 123, "batch": "a", "lot": "b"}),
         ("123a-b.r1", {"srm_number": 123, "batch": "a", "lot": "b", "version": "1"}),
         ("srm123a-b.r1", {"srm_number": 123, "batch": "a", "lot": "b", "version": "1"}),
+        (
+            "srm 123 a-b.r1",
+            {"srm_number": 123, "batch": "a", "lot": "b", "version": "1"},
+        ),
         ('{"srm_number": 123}', {"srm_number": 123}),
         ('{"srm_number": 123, "batch": "a"}', {"srm_number": 123, "batch": "a"}),
         ('{"srm_number": 123, "lot": "b"}', {"srm_number": 123, "lot": "b"}),

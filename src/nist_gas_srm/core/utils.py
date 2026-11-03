@@ -23,26 +23,50 @@ JSON_PATTERN = re.compile(r".*\{.*\}.*", flags=re.DOTALL)
 
 SRM_PATTERN = re.compile(
     r"""
-(?:srm)?        # Optional prefix
-(?P<srm_number> # SRM number
-  \d+
-)
-(?P<batch>      # Optional batch
-  \w+
-)?
-(?:-            # Lot number
-  (?P<lot>
-    [a-z0-9_-]+
-  )
-)?
-(?:\.(r|v)      # Optional revision/version
-  (?P<version>
-    \S+
-  )
-)?
-""",
+    (?:srm)?        # Optional prefix
+    \s*             # Optional whitespace
+    (?P<srm_number> # SRM number
+    \d+
+    )
+    \s*             # Optional whitespace
+    (?P<batch>      # Optional batch
+    \w+
+    )?
+    (?:-            # Lot number
+    (?P<lot>
+        [a-z0-9_-]+
+    )
+    )?
+    (?:\.(r|v)      # Optional revision/version
+    (?P<version>
+        \S+
+    )
+    )?
+    """,
     flags=re.IGNORECASE | re.VERBOSE,
 )
+
+LOT_TEMPLATE_PATTERN = re.compile(
+    r"""
+    (?P<series>\w+)
+    -
+    (?P<lot>\w+)
+    -
+    (?P<sample>\w+)
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
+)
+
+
+def sample_id_to_lot(s: str) -> str:
+    """Convert sample id to lot"""
+
+    if (m := LOT_TEMPLATE_PATTERN.match(s)) is None:
+        msg = f"Failed to infer lot from sample id {s}"
+        raise ValueError(msg)
+
+    d = m.groupdict()
+    return f"{d['series']}-{d['lot']}-{'X' * len(d['sample'])}"
 
 
 def flatten_dict(

@@ -241,6 +241,16 @@ OUTPUT_FILE_OPTION = Annotated[
 ]
 INPUT_FILE_OPTION = Annotated[Path, typer.Argument(help="Upload file")]
 
+INFER_METADATA_OPTION = Annotated[
+    bool,
+    typer.Option(
+        "--infer/--no-infer",
+        help="""
+        Infer srm metadata from file.
+        """,
+    ),
+]
+
 
 def _get_dict_drop_drop_none(**kwargs: Any) -> dict[str, Any]:
     return {k: v for k, v in kwargs.items() if v is not None}
@@ -321,6 +331,7 @@ def post_excel(
     lot: LOT_OPTION = None,
     srm_query: SRM_QUERY_OPTION = None,
     pretty: PRETTY_OPTION = False,
+    infer: INFER_METADATA_OPTION = False,
     verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-argument]
 ) -> None:
 
@@ -331,8 +342,7 @@ def post_excel(
         lot=lot,
         srm_query=srm_query,
     )
-
-    response = crud.upload_excel_file(**params)
+    response = crud.upload_excel_file(**params, infer_from_file=infer)
 
     _ = response.raise_for_status()
 

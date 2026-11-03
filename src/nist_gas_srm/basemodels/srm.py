@@ -3,13 +3,18 @@
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from functools import partial
 from typing import (
+    TYPE_CHECKING,
     Annotated,
     Any,
+    ClassVar,
     Self,
     TypeAlias,
+    cast,
 )
 
+from openpyxl import Workbook
 from pydantic import BeforeValidator
 from sqlalchemy import Column, DateTime
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -26,9 +31,10 @@ from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 import nist_gas_srm.basemodels.measurements as measurements
 import nist_gas_srm.basemodels.rcert as rcert
 import nist_gas_srm.basemodels.standard_analysis as stdanal
+from nist_gas_srm import excel
 from nist_gas_srm.core.missing import MISSING
 from nist_gas_srm.core.typing import SubTableType
-from nist_gas_srm.core.utils import JSON_PATTERN, SRM_PATTERN
+from nist_gas_srm.core.utils import JSON_PATTERN, SRM_PATTERN, sample_id_to_lot
 from nist_gas_srm.core.validate import (
     validate_like_string,
     validate_timestamp,
@@ -41,6 +47,13 @@ from .utils import (
     srm_params_to_srm_query,
 )
 
+if TYPE_CHECKING:
+    from io import BytesIO
+    from pathlib import Path
+
+    import pandas as pd
+    from openpyxl.cell.cell import Cell
+
 
 class Message(SQLModel):
     """Generic message"""
@@ -50,7 +63,7 @@ class Message(SQLModel):
 
 class FromSRMQuery(SQLModel):
     @classmethod
-    def from_srm_query(cls, srm_query: str | Self) -> Self:
+    def from_srm_query(cls, srm_query: str | Self, **kwargs: Any) -> Self:
         """
         Match patterns like:
 
@@ -66,13 +79,17 @@ class FromSRMQuery(SQLModel):
             return srm_query
 
         if JSON_PATTERN.match(srm_query) is not None:
-            return cls.model_validate_json(srm_query)
+            out = cls.model_validate_json(srm_query)
+            if kwargs:
+                return cls.model_validate(out, update=kwargs)
+            return out
 
         if (m := SRM_PATTERN.match(srm_query)) is not None:
-            return cls.model_validate({
-                k: v for k, v in m.groupdict().items() if v is not None
-            })
-        return cls()
+            return cls.model_validate(
+                {k: v for k, v in m.groupdict().items() if v is not None},
+                update=kwargs,
+            )
+        return cls.model_validate(kwargs)
 
     @classmethod
     def validate_srm_query_maybe_like(
@@ -151,7 +168,55 @@ class SRMPublic(SRMBase, IDPrimaryKeyPublic):
 
 
 class SRMCreate(SRMBase, FromSRMQuery):
-    pass
+    sheet_name: ClassVar[excel.interface.SheetNames] = excel.interface.SheetNames.ratio
+
+    # NOTE row and column are base 1, NOT base 0
+    row_column_mapping: ClassVar[dict[str, tuple[int, int]]] = {
+        "srm_query": (21, 11),
+        "description": (22, 11),
+        "units": (23, 11),
+    }
+
+    @classmethod
+    def from_excel(
+        cls, excelfile_or_path: "Path | BytesIO | pd.ExcelFile", **kwargs: Any
+    ) -> Self:
+        with excel.utils.as_excelfile(excelfile_or_path) as excelfile:
+            get_value = partial(
+                excel.utils.get_value_from_worksheet,
+                xls=excelfile,
+                sheet_name=cls.sheet_name,
+            )
+
+            data = {
+                k: get_value(rowx=rowx - 1, colx=colx - 1)
+                for k, (rowx, colx) in cls.row_column_mapping.items()
+            }
+
+            if (lot_template := get_value(rowx=2 - 1, colx=1 - 1)) is None:
+                msg = "No samples to infer lot from"
+                raise ValueError(msg)
+
+        srm_query = data.pop("srm_query")
+        data["lot"] = sample_id_to_lot(lot_template)
+
+        data.update(kwargs)
+        return cls.from_srm_query(srm_query, **data)
+
+    def meta_to_excel(self, workbook: Workbook) -> None:
+        """Write metadata to excel object"""
+        data = {
+            "srm_query": f"SRM {self.srm_number}{self.batch or ''}",
+            "description": self.description or "",
+            "units": self.units or "",
+        }
+
+        worksheet = workbook[self.sheet_name]
+
+        for key, (rowx, colx) in self.row_column_mapping.items():
+            if key in data:
+                target_cell = cast("Cell", worksheet.cell(row=rowx, column=colx))
+                target_cell.value = data[key]
 
 
 class SRMUpdate(SQLModel):

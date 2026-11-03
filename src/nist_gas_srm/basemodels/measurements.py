@@ -21,9 +21,6 @@ from nist_gas_srm.core.typing_compat import override
 from nist_gas_srm.core.validate import (
     validate_nan_to_none,
 )
-from nist_gas_srm.excel.utils import (
-    simple_write_to_excel,
-)
 
 from .keys import (
     IDPrimaryKeyPublic,
@@ -238,7 +235,7 @@ class MeasurementsStandardsCreate(
 
         worksheet = workbook[sheet_name]
 
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             regression_table,
             worksheet=worksheet,
             start=(13, "B"),
@@ -248,7 +245,7 @@ class MeasurementsStandardsCreate(
 
         # anova
         anova_table = cast("pd.DataFrame", anova_lm(res, typ=1))
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             anova_table,
             worksheet=worksheet,
             start=(21, "B"),
@@ -265,7 +262,7 @@ class MeasurementsStandardsCreate(
         })
 
         coefficients_table[["Lower", "Upper"]] = res.conf_int(alpha)
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             coefficients_table,
             worksheet=worksheet,
             start=(26, "B"),
@@ -279,7 +276,7 @@ class MeasurementsStandardsCreate(
             "Predicted Y": res.fittedvalues,
             "Residuals": res.resid,
         })
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             residuals_table,
             worksheet=worksheet,
             start=(34, "A"),
@@ -335,7 +332,7 @@ class MeasurementsPastLotStandardsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
             worksheet=workbook[cls.sheet_name],
             start=(3, 1),
@@ -390,7 +387,7 @@ class MeasurementsAdditionalLotStandardsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
             worksheet=workbook[cls.sheet_name],
             start=(3, "H"),
@@ -451,7 +448,7 @@ class MeasurementsRatioAnalysisRandomEffectsCreate(
         if obj.empty:
             return
         start_row = 3
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
             worksheet=workbook[cls.sheet_name],
             start=(start_row, "X"),
@@ -516,7 +513,7 @@ class MeasurementsRatioAnalysisFixedEffectsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
             worksheet=workbook[cls.sheet_name],
             start=(3, "AD"),

@@ -625,16 +625,24 @@ def create_srm_rcert_complete(
 async def create_upload_file(
     *,
     session: SessionDepends,
+    infer: bool = False,
     srm_query: Annotated[
         str, Form()
-    ] = '{"name": "string", "srm_number": 0, "batch": null, "lot": "string", "timestamp": null}',
+    ] = '{"description": "string", "units": "ppm", "srm_number": 0, "batch": null, "lot": "string", "version": null, timestamp": null}',
     file: Annotated[UploadFile, File()],
 ) -> Any:  # models.SRMTable:
 
     logger.info("srm_query %s %s", srm_query, type(srm_query))
 
+    # 2. Read the file contents into memory
+    contents = await file.read()
+
     try:
-        srmdata_create = basemodels.srm.SRMCreate.from_srm_query(srm_query)
+        if infer:
+            with excel.utils.as_excelfile(BytesIO(contents)) as excelfile:
+                srmdata_create = basemodels.srm.SRMCreate.from_excel(excelfile)
+        else:
+            srmdata_create = basemodels.srm.SRMCreate.from_srm_query(srm_query)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.errors()) from e
 
@@ -652,9 +660,6 @@ async def create_upload_file(
             status_code=400,
             detail="Invalid file type. Please upload an Excel file.",
         )
-
-    # 2. Read the file contents into memory
-    contents = await file.read()
 
     try:  # pylint: disable=too-many-try-statements
         # 3. Load the byte stream into a Pandas DataFrame
@@ -732,6 +737,8 @@ async def download_excel(
                 workbook,
                 model=basemodels.srm.SRMCompleteCreate,
             )
+
+            srmdata.meta_to_excel(workbook)
 
         workbook.save(file_path)
 
