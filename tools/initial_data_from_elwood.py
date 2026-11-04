@@ -65,8 +65,8 @@ def main(argv: Sequence[str] | None = None) -> bool:
     root = Path("tmp/srm-data")
 
     paths = chain(
-        root.glob("FY1[5-9]/**/SRM*.xls"),
-        root.glob("FY2*/**/SRM*.xls"),
+        root.glob("FY1[5-9]/**/SRM*RV*.xls"),
+        root.glob("FY2*/**/SRM*RV*.xls"),
     )
     bad_paths: dict[str, str] = {}
 

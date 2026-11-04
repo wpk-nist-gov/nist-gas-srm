@@ -11,6 +11,7 @@ from typing import Any, ClassVar, Self, cast, get_args, get_origin
 
 import pandas as pd
 from openpyxl.workbook.workbook import Workbook
+from pydantic import AliasChoices
 from sqlmodel import SQLModel
 
 from .utils import (
@@ -43,6 +44,9 @@ class SQLDataFrameInterface(SQLModel):
         for name, field in cls.model_fields.items():
             if (alias := field.validation_alias) is None:
                 alias = name
+
+            if isinstance(alias, AliasChoices):
+                alias = alias.choices[0]
 
             if alias in out:
                 msg = f"repeated column name {alias}"

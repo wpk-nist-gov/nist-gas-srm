@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import Any
 
+    from ..conftest import ExcelEngines
+
 
 @pytest.mark.parametrize(
     ("name", "expected"),
@@ -75,27 +77,52 @@ def test_maybe_dropna(df: pd.DataFrame | None) -> None:
 EXAMPLE_PATHS = ["example_data.xls", "example_data.xlsx"]
 
 
-EXCEL_PATH_MARK = pytest.mark.parametrize(
-    "example_excelfile_path", EXAMPLE_PATHS, indirect=True
+EXCEL_PATH_ENGINE_MARK = pytest.mark.parametrize(
+    ("example_excelfile_path", "example_excelfile_engine"),
+    [
+        (
+            "example_data.xls",
+            "xlrd",
+        ),
+        (
+            "example_data.xls",
+            "calamine",
+        ),
+        (
+            "example_data.xlsx",
+            "openpyxl",
+        ),
+        (
+            "example_data.xlsx",
+            "calamine",
+        ),
+    ],
+    indirect=["example_excelfile_path", "example_excelfile_engine"],
 )
 
 
-@EXCEL_PATH_MARK
+@EXCEL_PATH_ENGINE_MARK
 def test_get_frame(
-    example_excelfile_path: Path, example_excelfile: pd.ExcelFile
+    example_excelfile_path: Path,
+    example_excelfile_engine: ExcelEngines,
+    example_excelfile: pd.ExcelFile,
 ) -> None:
     a = mod.get_frame(example_excelfile, sheet_name="Ratio Data", usecols="A:I")
     b = pd.read_excel(  # pyright: ignore[reportUnknownMemberType]
-        example_excelfile_path, sheet_name="Ratio Data", usecols="A:I"
+        example_excelfile_path,
+        engine=example_excelfile_engine,
+        sheet_name="Ratio Data",
+        usecols="A:I",
     ).dropna(how="all")
     pd.testing.assert_frame_equal(a, b)
 
 
-@EXCEL_PATH_MARK
+@EXCEL_PATH_ENGINE_MARK
 @pytest.mark.parametrize(
     ("sheet_name", "rowx", "colx", "expected"),
     [
         ("Ratio Data", 16, "L", 472),
+        ("Ratio Data", 16, "Y", None),
     ],
 )
 def test_get_value_from_worksheet(
@@ -105,18 +132,22 @@ def test_get_value_from_worksheet(
     colx: str | int,
     expected: Any,
 ) -> None:
-
-    assert (
-        mod.get_value_from_worksheet(
-            example_excelfile, sheet_name=sheet_name, rowx=rowx, colx=colx
-        )
-        == expected
+    a = mod.get_value_from_worksheet(
+        example_excelfile,
+        sheet_name=sheet_name,
+        rowx=rowx,
+        colx=colx,
     )
+    assert a == expected
 
 
-@EXCEL_PATH_MARK
+@EXCEL_PATH_ENGINE_MARK
 def test_as_excelfile(
     example_excelfile_path: Path,
+    example_excelfile_engine: ExcelEngines,
 ) -> None:
-    with mod.as_excelfile(example_excelfile_path) as xls:
+    with mod.as_excelfile(
+        example_excelfile_path, engine=example_excelfile_engine
+    ) as xls:
         assert isinstance(xls, pd.ExcelFile)
+        assert getattr(xls, "engine", None) == example_excelfile_engine

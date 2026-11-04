@@ -31,7 +31,7 @@ def example_excelfile_path(data_path: Path, request: pytest.FixtureRequest) -> P
 @pytest.fixture
 def example_excelfile_engine(
     request: pytest.FixtureRequest,
-) -> str | None:
+) -> ExcelEngines | None:
     return getattr(request, "param", None)
 
 

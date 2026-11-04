@@ -13,6 +13,7 @@ from sqlmodel import (
 )
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
+from nist_gas_srm.core.compat import SQLAliasChoices
 from nist_gas_srm.core.typing_compat import override
 from nist_gas_srm.core.validate import (
     validate_nan_to_none,
@@ -82,7 +83,8 @@ class RCertSRMValuesBase(RCertForeignKey):
     uncert: float = Field(validation_alias="SRM uncertainty")
     uncert_ci95: float = Field(validation_alias="SRM 95 % C.L.")
     uhistorical: Annotated[float | None, BeforeValidator(validate_nan_to_none)] = Field(
-        validation_alias="uHistorical"
+        # TODO(wpk): total hack for now.  Just map Degrees of Freedom to uHistorical
+        validation_alias=SQLAliasChoices("uHistorical", "Degrees of Freedom"),
     )
 
     ls_value: float = Field(validation_alias="LS Value")
@@ -120,10 +122,7 @@ class RCertSRMValuesCreate(RCertSRMValuesBase, SQLDataFrameInterface):
             pd.pivot(df.assign(dummy=0).set_index("dummy"), columns="name")["value"],
         )
 
-        # TODO(wpk): total hack for now
-        return new.rename_axis(columns=None, index=None).rename(
-            columns={"Degrees of Freedom": "uHistorical"}
-        )
+        return new.rename_axis(columns=None, index=None)
 
     @override
     @classmethod
@@ -285,7 +284,9 @@ class RCertStandardsValuesUpdate(_RCertForeignKeyUpdate):
 class RCertAdditionalLotStandardsBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(validation_alias="Additional LSs")
+    name: str = Field(
+        validation_alias=SQLAliasChoices("Additional LSs", "Additional Lot Standards")
+    )
     number: int = Field(validation_alias="LS #")
 
     value: float = Field(validation_alias="Value")
@@ -308,14 +309,9 @@ class RCertAdditionalLotStandardsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
-        out = cls._get_optional_frame(
+        return cls._get_optional_frame(
             excelfile, usecols="A:E", skiprows=skipper(lower=71, upper=75)
         )
-
-        # some older versions have different name:
-        if out is not None:
-            return out.rename(columns={"Additional Lot Standards": "Additional LSs"})
-        return out
 
     @override
     @classmethod
