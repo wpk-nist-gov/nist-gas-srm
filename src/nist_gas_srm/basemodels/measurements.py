@@ -324,7 +324,7 @@ class MeasurementsPastLotStandardsCreate(
         return cls._get_frame(
             excelfile,
             strip_trailing_numbers=True,
-            usecols="A:F",
+            usecols="A:D",
             skiprows=1,
         )
 
@@ -437,8 +437,10 @@ class MeasurementsRatioAnalysisRandomEffectsCreate(
         return cls._get_optional_frame(
             excelfile,
             usecols="X:Y,AA,AC",
-            skiprows=1,
+            skiprows=2,
             strip_trailing_numbers=True,
+            header=None,
+            names=["Groups", "Name", "Std Dev", "No"],
         )
 
     @override
@@ -478,11 +480,10 @@ class MeasurementsRatioAnalysisRandomEffectsUpdate(_MeasurementsForeignKeyUpdate
 
 class MeasurementsRatioAnalysisFixedEffectsBase(MeasurementsForeignKey):
     model_config = SQLModelConfig(
-        alias_generator=to_pascal,
         populate_by_name=True,
     )
 
-    estimate: float
+    estimate: float = Field(validation_alias="Estimate")
     stderr: float = Field(validation_alias="Std Error")
     t_value: float = Field(validation_alias="t value")
 
@@ -505,8 +506,10 @@ class MeasurementsRatioAnalysisFixedEffectsCreate(
         return cls._get_optional_frame(
             excelfile,
             usecols="AD:AF",
-            skiprows=1,
+            skiprows=2,
             strip_trailing_numbers=True,
+            header=None,
+            names=["Estimate", "Std Error", "t value"],
         )
 
     @override

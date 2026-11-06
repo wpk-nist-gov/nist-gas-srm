@@ -593,23 +593,27 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
 
         # Start position depends on r code version
-        def _find_start_row() -> int | None:
-            for row in [78, 71]:
+        def _find_start_row() -> tuple[int, int] | None:
+            for row, col in [(78, 0), (71, 0), (71, 1)]:
                 if (
                     get_value_from_worksheet(
-                        excelfile, cls.sheet_name, rowx=row, colx="A"
+                        excelfile,
+                        cls.sheet_name,
+                        rowx=row,
+                        colx=col,
                     )
                     == "SampleID"
                 ):
-                    return row
+                    return row, col
             return None
 
-        if (start_row := _find_start_row()) is None:
+        if (start_row_col := _find_start_row()) is None:
             return None
+        start_row, start_col = start_row_col
 
         return cls._get_optional_frame(
             excelfile,
-            usecols="A:D",
+            usecols=list(range(start_col, start_col + 4)),
             skiprows=start_row,
         )
 
