@@ -54,4 +54,8 @@
 - [ ] Add Cylinder ID and serial number.
 - [ ] check sample ID vs sample Number
 
-- [ ] Talk to Jared about gas cylinder inventory database.
+- [ ] Talk to Jared about gas cylinder inventory database. (Add Dinis onto
+      invite).
+
+- [ ] get "working" code in Brandon and Angela hands. Meet with angela next
+      thursday.

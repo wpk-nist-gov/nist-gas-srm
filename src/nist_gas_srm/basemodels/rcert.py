@@ -281,11 +281,14 @@ class RCertStandardsValuesUpdate(_RCertForeignKeyUpdate):
 
 
 # ** Additional lot standards
+_ADDITIONAL_LOT_STANDARDS_ALIASES = ["Additional LSs", "Additional Lot Standards"]
+
+
 class RCertAdditionalLotStandardsBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
     name: str = Field(
-        validation_alias=SQLAliasChoices("Additional LSs", "Additional Lot Standards")
+        validation_alias=SQLAliasChoices(*_ADDITIONAL_LOT_STANDARDS_ALIASES)
     )
     number: int = Field(validation_alias="LS #")
 
@@ -309,6 +312,15 @@ class RCertAdditionalLotStandardsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
+
+        # Check if have correct table.
+        # Older versions of R script do not create the AdditionalLotStandards table
+        if (
+            get_value_from_worksheet(excelfile, cls.sheet_name, rowx=71, colx="A")
+            not in _ADDITIONAL_LOT_STANDARDS_ALIASES
+        ):
+            return None
+
         return cls._get_optional_frame(
             excelfile, usecols="A:E", skiprows=skipper(lower=71, upper=75)
         )
@@ -336,11 +348,11 @@ class RCertAdditionalLotStandardsUpdate(_RCertForeignKeyUpdate):
 
 # ** Cylinder results
 class RCertCylinderResultsBase(RCertForeignKey):
-    model_config = SQLModelConfig(alias_generator=to_pascal, populate_by_name=True)
+    model_config = SQLModelConfig(populate_by_name=True)
 
     name: str = Field(validation_alias="Sample")
-    value: float
-    uncert: float
+    value: float = Field(validation_alias="Value")
+    uncert: float = Field(validation_alias=SQLAliasChoices("Uncert", "uncertainty"))
     uncert_ci95: float = Field(validation_alias="95% CI")
 
 
@@ -579,10 +591,26 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
+
+        # Start position depends on r code version
+        def _find_start_row() -> int | None:
+            for row in [78, 71]:
+                if (
+                    get_value_from_worksheet(
+                        excelfile, cls.sheet_name, rowx=row, colx="A"
+                    )
+                    == "SampleID"
+                ):
+                    return row
+            return None
+
+        if (start_row := _find_start_row()) is None:
+            return None
+
         return cls._get_optional_frame(
             excelfile,
             usecols="A:D",
-            skiprows=78,
+            skiprows=start_row,
         )
 
     @override
