@@ -60,27 +60,52 @@ def get_frame(
     return pd.read_excel(io, sheet_name=sheet_name, **kwargs).dropna(how="all")  # pyright: ignore[reportUnknownMemberType]
 
 
+def validate_sheet_name(
+    sheet_name: str | Sequence[str], excelfile: pd.ExcelFile
+) -> str:
+    """Find first sheet that exists"""
+    if isinstance(sheet_name, str):
+        return sheet_name
+
+    engine = cast("str | None", getattr(excelfile, "engine", None))
+    book = cast("Any", excelfile.book)
+    names: list[str]
+    if engine == "xlrd":
+        names = cast("list[str]", book.sheet_names())
+    elif engine == "calamine":
+        names = cast("list[str]", book.sheet_names)
+    elif engine == "openpyxl":
+        names = cast("list[str]", book.sheetnames)
+    else:
+        msg = f"Unknown engine {engine}"
+        raise ValueError(msg)
+
+    for sheet in sheet_name:
+        if sheet in names:
+            return sheet
+
+    msg = f"Sheet(s) {sheet_name} not found in available sheets {names}."
+    raise ValueError(msg)
+
+
 def _get_value_from_worksheet(
     xls: pd.ExcelFile, sheet_name: str, rowx: int, colx: int | str
 ) -> Any:
     if isinstance(colx, str):
         colx = column_index_from_string(colx) - 1
 
-    book: Any = xls.book  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
+    book = cast("Any", xls.book)
     engine = cast("str | None", getattr(xls, "engine", None))
     if engine == "xlrd":
-        return book.sheet_by_name(sheet_name).cell_value(rowx=rowx, colx=colx)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        return book.sheet_by_name(sheet_name).cell_value(rowx=rowx, colx=colx)
 
     if engine == "openpyxl":
-        return (  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
-            book  # pyright: ignore[reportUnknownMemberType]
-            .get_sheet_by_name(sheet_name)
-            .cell(row=rowx + 1, column=colx + 1)
-            .value
+        return (
+            book.get_sheet_by_name(sheet_name).cell(row=rowx + 1, column=colx + 1).value
         )
 
     if engine == "calamine":
-        return book.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)[  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        return book.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)[
             rowx
         ][colx]
 
