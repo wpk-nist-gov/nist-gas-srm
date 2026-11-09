@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -158,18 +159,22 @@ def test_as_excelfile(
 @pytest.mark.parametrize(
     ("sheet_name", "expected"),
     [
-        ("hello", "hello"),
-        ("RCertification", "RCertification"),
+        ("hello", nullcontext("hello")),
+        ("RCertification", nullcontext("RCertification")),
         (
             ("hello", "RCertification"),
-            "RCertification",
+            nullcontext("RCertification"),
+        ),
+        (
+            ("hello", "there"),
+            pytest.raises(ValueError, match=r"Sheet.*"),
         ),
     ],
 )
 def test_validate_sheet_name(
     example_excelfile: pd.ExcelFile,
     sheet_name: str | Iterable[str],
-    expected: str,
+    expected: Any,
 ) -> None:
-
-    assert mod.validate_sheet_name(sheet_name, excelfile=example_excelfile) == expected
+    with expected as e:
+        assert mod.validate_sheet_name(sheet_name, excelfile=example_excelfile) == e
