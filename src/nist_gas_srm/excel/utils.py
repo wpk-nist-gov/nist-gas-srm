@@ -12,7 +12,7 @@ from openpyxl.utils.dataframe import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Container, Generator, Sequence
+    from collections.abc import Callable, Container, Generator, Iterable, Sequence
     from io import BytesIO
     from pathlib import Path
     from typing import Any
@@ -61,7 +61,7 @@ def get_frame(
 
 
 def validate_sheet_name(
-    sheet_name: str | Sequence[str], excelfile: pd.ExcelFile
+    sheet_name: str | Iterable[str], excelfile: pd.ExcelFile
 ) -> str:
     """Find first sheet that exists"""
     if isinstance(sheet_name, str):

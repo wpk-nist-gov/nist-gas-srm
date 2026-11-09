@@ -9,6 +9,7 @@ import pytest
 from nist_gas_srm.excel import utils as mod
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
     from typing import Any
 
@@ -151,3 +152,24 @@ def test_as_excelfile(
     ) as xls:
         assert isinstance(xls, pd.ExcelFile)
         assert getattr(xls, "engine", None) == example_excelfile_engine
+
+
+@EXCEL_PATH_ENGINE_MARK
+@pytest.mark.parametrize(
+    ("sheet_name", "expected"),
+    [
+        ("hello", "hello"),
+        ("RCertification", "RCertification"),
+        (
+            ("hello", "RCertification"),
+            "RCertification",
+        ),
+    ],
+)
+def test_validate_sheet_name(
+    example_excelfile: pd.ExcelFile,
+    sheet_name: str | Iterable[str],
+    expected: str,
+) -> None:
+
+    assert mod.validate_sheet_name(sheet_name, excelfile=example_excelfile) == expected
