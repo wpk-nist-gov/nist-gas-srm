@@ -54,6 +54,8 @@ def test_validate_timestamp(x: str, expected: str) -> None:
         ("out", True),
         ("in", False),
         ("IN", False),
+        ("", False),
+        ("   ", False),
         (True, True),
         (False, False),
         (None, False),

@@ -185,7 +185,9 @@ class SRMCreate(SRMBase, FromSRMQuery):
             get_value = partial(
                 excel.utils.get_value_from_worksheet,
                 xls=excelfile,
-                sheet_name=cls.sheet_name,
+                sheet_name=excel.utils.validate_sheet_name(
+                    cls.sheet_name.value, excelfile
+                ),
             )
 
             data = {
@@ -215,7 +217,9 @@ class SRMCreate(SRMBase, FromSRMQuery):
             "units": self.units or "",
         }
 
-        worksheet = workbook[self.sheet_name]
+        worksheet = workbook[
+            excel.utils.validate_sheet_name(self.sheet_name.value, None)
+        ]
 
         for key, (rowx, colx) in self.row_column_mapping.items():
             if key in data:

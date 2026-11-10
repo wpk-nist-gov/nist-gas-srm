@@ -134,7 +134,7 @@ class RCertSRMValuesCreate(RCertSRMValuesBase, SQLDataFrameInterface):
         df = obj[keys].T.reset_index()
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "A"),
             fill_from=(48, "A"),
             header=False,
@@ -206,7 +206,7 @@ class RCertHistoricalValuesCreate(RCertHistoricalValuesBase, SQLDataFrameInterfa
         df = obj[keys].T.reset_index()
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(80, "G"),
             fill_from=(79, "G"),
             header=False,
@@ -266,7 +266,7 @@ class RCertStandardsValuesCreate(RCertStandardsValuesBase, SQLDataFrameInterface
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(60, "A"),
             fill_from=(60, "B"),
             header=False,
@@ -316,7 +316,9 @@ class RCertAdditionalLotStandardsCreate(
         # Check if have correct table.
         # Older versions of R script do not create the AdditionalLotStandards table
         if (
-            get_value_from_worksheet(excelfile, cls.sheet_name, rowx=71, colx="A")
+            get_value_from_worksheet(
+                excelfile, cls.validated_sheet_name(excelfile), rowx=71, colx="A"
+            )
             not in _ADDITIONAL_LOT_STANDARDS_ALIASES
         ):
             return None
@@ -331,7 +333,7 @@ class RCertAdditionalLotStandardsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(73, "A"),
             fill_from=(73, "B"),
             header=False,
@@ -380,7 +382,7 @@ class RCertCylinderResultsCreate(RCertCylinderResultsBase, SQLDataFrameInterface
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "M"),
             fill_from=(47, "M"),
             header=False,
@@ -418,7 +420,9 @@ class RCertHistoricalCylinderResultsCreate(
 
         # check for historical values table
         if (
-            get_value_from_worksheet(excelfile, cls.sheet_name, rowx=46, colx="W")
+            get_value_from_worksheet(
+                excelfile, cls.validated_sheet_name(excelfile), rowx=46, colx="W"
+            )
             != "Sample"
         ):
             return None
@@ -436,7 +440,7 @@ class RCertHistoricalCylinderResultsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "W"),
             fill_from=(47, "W"),
             header=False,
@@ -489,7 +493,7 @@ class RCertAnalysisFunctionCoefficientsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj.drop("order", axis=1),
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "G"),
             fill_from=(48, "G"),
             header=False,
@@ -554,7 +558,7 @@ class RCertCorrelationCoefficientsCreate(
         df = pd.pivot(obj, index="order", columns="order_other")
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(54, "G"),
             fill_from=(54, "G"),
             header=False,
@@ -598,7 +602,7 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
                 if (
                     get_value_from_worksheet(
                         excelfile,
-                        cls.sheet_name,
+                        cls.validated_sheet_name(excelfile),
                         rowx=row,
                         colx=col,
                     )
@@ -623,7 +627,7 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(80, "A"),
             fill_from=(80, "A"),
             header=False,

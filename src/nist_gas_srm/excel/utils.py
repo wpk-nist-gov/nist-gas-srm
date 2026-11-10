@@ -61,11 +61,16 @@ def get_frame(
 
 
 def validate_sheet_name(
-    sheet_name: str | Iterable[str], excelfile: pd.ExcelFile
+    sheet_name: str | Iterable[str], excelfile: pd.ExcelFile | None
 ) -> str:
     """Find first sheet that exists"""
     if isinstance(sheet_name, str):
+        # skip verify
         return sheet_name
+
+    if excelfile is None:
+        # get first, skip verify
+        return next(iter(sheet_name))
 
     engine = cast("str | None", getattr(excelfile, "engine", None))
     book = cast("Any", excelfile.book)

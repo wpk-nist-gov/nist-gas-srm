@@ -39,10 +39,12 @@ def validate_test_out(x: Any) -> Any:
         return False
 
     if isinstance(x, str):
-        if x.lower() == "out":
-            return True
-        if x.lower() == "in":
+        x = x.lower().strip()
+
+        if not x or x == "in":
             return False
+        if x == "out":
+            return True
         msg = f"Bad string value {x}"
         raise ValueError(msg)
 

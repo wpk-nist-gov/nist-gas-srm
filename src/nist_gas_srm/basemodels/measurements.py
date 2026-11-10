@@ -334,7 +334,7 @@ class MeasurementsPastLotStandardsCreate(
         """Simplest case"""
         excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, 1),
             fill_from=(3, 1),
             header=False,
@@ -389,7 +389,7 @@ class MeasurementsAdditionalLotStandardsCreate(
         """Simplest case"""
         excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, "H"),
             fill_from=(3, "H"),
             header=False,
@@ -452,7 +452,7 @@ class MeasurementsRatioAnalysisRandomEffectsCreate(
         start_row = 3
         excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(start_row, "X"),
             fill_from=None,
             header=False,
@@ -518,7 +518,7 @@ class MeasurementsRatioAnalysisFixedEffectsCreate(
         """Simplest case"""
         excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, "AD"),
             fill_from=None,
             header=False,

@@ -178,3 +178,14 @@ def test_validate_sheet_name(
 ) -> None:
     with expected as e:
         assert mod.validate_sheet_name(sheet_name, excelfile=example_excelfile) == e
+
+
+@pytest.mark.parametrize(
+    ("sheet_name", "expected"),
+    [
+        ("a", "a"),
+        (("a", "b"), "a"),
+    ],
+)
+def test_validate_sheet_name_no_excefile(sheet_name: Any, expected: str) -> None:
+    assert mod.validate_sheet_name(sheet_name, None) == expected

@@ -119,7 +119,9 @@ class StandardAnalysisParamsCreate(StandardAnalysisParamsBase, SQLDataFrameInter
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
 
         get_value = partial(
-            get_value_from_worksheet, xls=excelfile, sheet_name=cls.sheet_name
+            get_value_from_worksheet,
+            xls=excelfile,
+            sheet_name=cls.validated_sheet_name(excelfile),
         )
 
         data = {
@@ -138,7 +140,7 @@ class StandardAnalysisParamsCreate(StandardAnalysisParamsBase, SQLDataFrameInter
             raise ValueError(msg)
         data = obj.to_dict(orient="records")[0]
 
-        worksheet = workbook[cls.sheet_name]
+        worksheet = workbook[cls.validated_sheet_name()]
 
         for key, (rowx, colx) in cls.row_column_mapping.items():
             if key in data:
@@ -183,7 +185,7 @@ class StandardAnalysisGenLineParamsCreate(
         # get type of fit
         if degree is None:
             fit_name = get_value_from_worksheet(
-                excelfile, cls.sheet_name, rowx=21, colx="T"
+                excelfile, cls.validated_sheet_name(excelfile), rowx=21, colx="T"
             )
 
             degree = FIT_NAME_DEGREE_MAPPING[fit_name]
@@ -202,11 +204,11 @@ class StandardAnalysisGenLineParamsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
 
-        worksheet = workbook[cls.sheet_name]
+        worksheet = workbook[cls.validated_sheet_name()]
 
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=worksheet,
             start=(24, "T"),
             fill_from=(23, "T"),
             header=False,
@@ -261,7 +263,7 @@ class StandardAnalysisGenLineSolutionCreate(
 
         if degree is None:
             fit_name = get_value_from_worksheet(
-                excelfile, cls.sheet_name, rowx=21, colx="T"
+                excelfile, cls.validated_sheet_name(excelfile), rowx=21, colx="T"
             )
             degree = FIT_NAME_DEGREE_MAPPING[fit_name]
 
@@ -280,7 +282,7 @@ class StandardAnalysisGenLineSolutionCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
 
-        worksheet = workbook[cls.sheet_name]
+        worksheet = workbook[cls.validated_sheet_name()]
         fit_name = str(worksheet.cell(row=22, column=20).value)
         degree = FIT_NAME_DEGREE_MAPPING[fit_name]
 
@@ -346,7 +348,7 @@ class StandardAnalysisGenLineEvalCreate(
 
         if degree is None:
             fit_name = get_value_from_worksheet(
-                excelfile, cls.sheet_name, rowx=21, colx="T"
+                excelfile, cls.validated_sheet_name(excelfile), rowx=21, colx="T"
             )
             degree = FIT_NAME_DEGREE_MAPPING[fit_name]
 
@@ -374,7 +376,7 @@ class StandardAnalysisGenLineEvalCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
 
-        worksheet = workbook[cls.sheet_name]
+        worksheet = workbook[cls.validated_sheet_name()]
         fit_name = str(worksheet.cell(row=22, column=20).value)
         degree = FIT_NAME_DEGREE_MAPPING[fit_name]
 
