@@ -12,9 +12,7 @@ from sqlmodel import (
     Field,
 )
 
-from nist_gas_srm.core.validate import (
-    validate_test_out,
-)
+from nist_gas_srm.core import validate
 
 # * Utilities
 to_pascal = AliasGenerator(
@@ -33,13 +31,13 @@ def _empty_str_to_none(x: str | None) -> str | None:
 
 TestOutAnn = Annotated[
     bool,
-    BeforeValidator(validate_test_out),
+    BeforeValidator(validate.test_out),
     PlainSerializer(_serialize_test_out),
     Field(validation_alias="Test"),
 ]
 TestOutOptionalAnn = Annotated[
     bool | None,
-    BeforeValidator(validate_test_out),
+    BeforeValidator(validate.test_out),
     PlainSerializer(_serialize_test_out),
     Field(validation_alias="Test"),
 ]

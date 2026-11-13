@@ -3,13 +3,14 @@
 import uuid
 from typing import (
     Annotated,
+    Self,
     TypeAlias,
     cast,
 )
 
 import pandas as pd
 from openpyxl import Workbook
-from pydantic import BeforeValidator
+from pydantic import BeforeValidator, model_validator
 from sqlmodel import (
     Field,
     SQLModel,
@@ -17,10 +18,9 @@ from sqlmodel import (
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
 from nist_gas_srm import excel
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.validate import (
-    validate_nan_to_none,
-)
+from nist_gas_srm.core.utils import parse_nist_serial_number
 
 from .keys import (
     IDPrimaryKeyPublic,
@@ -69,8 +69,15 @@ class MeasurementsUpdate(SRMForeignKeyUpdate):
 class SampleIDAndNumber(SQLModel):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(index=True, validation_alias="SampleID")
-    number: int = Field(validation_alias="SampleNo")
+    serial: str = Field(index=True, validation_alias="SampleID")
+    number: int = Field(validation_alias="SampleNo", exclude=True)
+
+    @model_validator(mode="after")
+    def verify_sample_number(self) -> Self:
+        if int(parse_nist_serial_number(self.serial)["sample"]) != self.number:
+            msg = f"Serial number {self.serial} inconsistent with sample number {self.number}"
+            raise ValueError(msg)
+        return self
 
 
 class SampleIDAndNumberUpdate(SQLModel):
@@ -412,9 +419,9 @@ class MeasurementsRatioAnalysisRandomEffectsBase(MeasurementsForeignKey):
     )
 
     groups: str
-    name: Annotated[str | None, BeforeValidator(validate_nan_to_none)]
+    name: Annotated[str | None, BeforeValidator(validate.nan_to_none)]
     stddev: float = Field(validation_alias="Std Dev")
-    count: Annotated[int | None, BeforeValidator(validate_nan_to_none)] = Field(
+    count: Annotated[int | None, BeforeValidator(validate.nan_to_none)] = Field(
         alias="No"
     )
 

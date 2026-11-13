@@ -32,12 +32,13 @@ import nist_gas_srm.basemodels.measurements as measurements
 import nist_gas_srm.basemodels.rcert as rcert
 import nist_gas_srm.basemodels.standard_analysis as stdanal
 from nist_gas_srm import excel
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.missing import MISSING
 from nist_gas_srm.core.typing import SubTableType
-from nist_gas_srm.core.utils import JSON_PATTERN, SRM_PATTERN, sample_id_to_lot
-from nist_gas_srm.core.validate import (
-    validate_like_string,
-    validate_timestamp,
+from nist_gas_srm.core.utils import (
+    JSON_PATTERN,
+    SRM_PATTERN,
+    infer_lot_from_nist_serial_number,
 )
 
 from .keys import IDPrimaryKeyPublic
@@ -102,7 +103,7 @@ class FromSRMQuery(SQLModel):
         if JSON_PATTERN.match(srm_query) is not None:
             return False, cls.model_validate_json(srm_query)
 
-        return validate_like_string(srm_query)
+        return validate.like_string(srm_query)
 
     @classmethod
     def from_srm_queries(cls, srm_queries: Iterable[str | Self]) -> list[Self]:
@@ -140,9 +141,11 @@ class SRMBase(SQLModel):
     lot: LowerString
     version: str | None = None
 
-    timestamp: Annotated[datetime, BeforeValidator(validate_timestamp)] = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False),
-        default_factory=lambda: datetime.now(UTC),
+    timestamp: Annotated[datetime, BeforeValidator(validate.validate_timestamp)] = (
+        Field(
+            sa_column=Column(DateTime(timezone=True), nullable=False),
+            default_factory=lambda: datetime.now(UTC),
+        )
     )
 
     @hybrid_property
@@ -191,7 +194,7 @@ class SRMCreate(SRMBase, FromSRMQuery):
             )
 
             data = {
-                k: get_value(rowx=rowx - 1, colx=colx - 1)
+                k: validate.possible_int_to_str(get_value(rowx=rowx - 1, colx=colx - 1))
                 for k, (rowx, colx) in cls.row_column_mapping.items()
             }
 
@@ -200,11 +203,8 @@ class SRMCreate(SRMBase, FromSRMQuery):
                 raise ValueError(msg)
 
         srm_query = data.pop("srm_query")
-        if isinstance(srm_query, float):
-            srm_query = int(srm_query)
-        srm_query = str(srm_query)
 
-        data["lot"] = sample_id_to_lot(lot_template)
+        data["lot"] = infer_lot_from_nist_serial_number(lot_template)
 
         data.update(kwargs)
         return cls.from_srm_query(srm_query, **data)

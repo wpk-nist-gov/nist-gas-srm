@@ -13,11 +13,9 @@ from sqlmodel import (
 )
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.compat import SQLAliasChoices
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.validate import (
-    validate_nan_to_none,
-)
 from nist_gas_srm.excel.interface import SheetNames, SQLDataFrameInterface
 from nist_gas_srm.excel.utils import (
     get_value_from_worksheet,
@@ -82,7 +80,7 @@ class RCertSRMValuesBase(RCertForeignKey):
     value: float = Field(validation_alias="SRM Value")
     uncert: float = Field(validation_alias="SRM uncertainty")
     uncert_ci95: float = Field(validation_alias="SRM 95 % C.L.")
-    uhistorical: Annotated[float | None, BeforeValidator(validate_nan_to_none)] = Field(
+    uhistorical: Annotated[float | None, BeforeValidator(validate.nan_to_none)] = Field(
         # TODO(wpk): total hack for now.  Just map Degrees of Freedom to uHistorical
         validation_alias=SQLAliasChoices("uHistorical", "Degrees of Freedom"),
     )
@@ -146,7 +144,7 @@ class RCertSRMValuesUpdate(_RCertForeignKeyUpdate):
     value: float | None = None
     uncert: float | None = None
     uncert_ci95: float | None = None
-    uhistorical: Annotated[float | None, BeforeValidator(validate_nan_to_none)] = None
+    uhistorical: Annotated[float | None, BeforeValidator(validate.nan_to_none)] = None
 
     ls_value: float | None = None
     ls_uncert: float | None = None
@@ -158,8 +156,8 @@ class RCertHistoricalValuesBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
     value: float = Field(validation_alias="Value")
-    uncert: float = Field(validation_alias="u(Value)")
-    uncert_ci95: float = Field(validation_alias="U95(Value)")
+    uncert: float = Field(validation_alias=SQLAliasChoices("u(Value)", "u"))
+    uncert_ci95: float = Field(validation_alias=SQLAliasChoices("U95(Value)", "U95"))
 
 
 class RCertHistoricalValuesPublic(RCertHistoricalValuesBase, IDPrimaryKeyPublic):

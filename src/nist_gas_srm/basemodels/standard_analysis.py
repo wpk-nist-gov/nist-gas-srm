@@ -15,11 +15,9 @@ from sqlmodel import (
 )
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.standard_analysis import FIT_NAME_DEGREE_MAPPING
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.validate import (
-    validate_nan_to_none,
-)
 from nist_gas_srm.excel.interface import SheetNames, SQLDataFrameInterface
 from nist_gas_srm.excel.utils import (
     get_fill_from_cell,
@@ -160,7 +158,7 @@ class StandardAnalysisGenLineParamsBase(StandardAnalysisForeignKey):
     )
 
     name: str
-    value: Annotated[float | None, BeforeValidator(validate_nan_to_none)]
+    value: Annotated[float | None, BeforeValidator(validate.nan_to_none)]
     stderr: float
 
 

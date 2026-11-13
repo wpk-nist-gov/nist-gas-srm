@@ -48,24 +48,27 @@ SRM_PATTERN = re.compile(
 
 LOT_TEMPLATE_PATTERN = re.compile(
     r"""
-    (?P<series>\w+)
+    (?P<series>\d+)
     -
-    (?P<lot>\w+)
+    (?P<lot>[a-z]+)
     -
-    (?P<sample>\w+)
+    (?P<sample>\d+)
     """,
     flags=re.IGNORECASE | re.VERBOSE,
 )
 
 
-def sample_id_to_lot(s: str) -> str:
-    """Convert sample id to lot"""
-
+def parse_nist_serial_number(s: str) -> dict[str, str]:
     if (m := LOT_TEMPLATE_PATTERN.match(s)) is None:
-        msg = f"Failed to infer lot from sample id {s}"
+        msg = f"Failed to parse nist serial number {s}"
         raise ValueError(msg)
 
-    d = m.groupdict()
+    return m.groupdict()
+
+
+def infer_lot_from_nist_serial_number(s: str) -> str:
+    """Convert sample id to lot"""
+    d = parse_nist_serial_number(s)
     return f"{d['series']}-{d['lot']}-{'X' * len(d['sample'])}"
 
 

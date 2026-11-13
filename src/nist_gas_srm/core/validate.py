@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 # * Dataframe/excel utils
-def validate_nan_to_none(x: Any) -> Any:
+def nan_to_none(x: Any) -> Any:
     """Convert possible nan value to None"""
     if x is None or isinstance(x, str):
         return x
@@ -34,7 +34,7 @@ def validate_timestamp(x: str | None) -> str:
     return x
 
 
-def validate_test_out(x: Any) -> Any:
+def test_out(x: Any) -> Any:
     if x is None:
         return False
 
@@ -60,7 +60,7 @@ def validate_test_out(x: Any) -> Any:
     return x
 
 
-def validate_no_null(x: T) -> T:
+def no_null(x: T) -> T:
     import numpy as np
     import pandas as pd
 
@@ -70,16 +70,16 @@ def validate_no_null(x: T) -> T:
     return x
 
 
-def validate_like_string(query: str) -> tuple[bool, str]:
+def like_string(query: str) -> tuple[bool, str]:
     r"""
     Prepare string for "like" comparison.
 
     Examples
     --------
-    >>> validate_like_string(r"a*bc")
+    >>> like_string(r"a*bc")
     (True, 'a%bc')
 
-    >>> validate_like_string(r"a\*bc")
+    >>> like_string(r"a\*bc")
     (False, 'a*bc')
     """
 
@@ -105,3 +105,9 @@ def validate_like_string(query: str) -> tuple[bool, str]:
     )
 
     return True, query
+
+
+def possible_int_to_str(s: Any) -> str:
+    if isinstance(s, str):
+        return s
+    return str(int(s))
