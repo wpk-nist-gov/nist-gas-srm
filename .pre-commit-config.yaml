@@ -236,7 +236,11 @@ repos:
   # * Notebook specific ----------------------------------------------------------------------------
   # * Strip out metadata from notebooks
   - repo: https://github.com/kynan/nbstripout
+<<<<<<< before updating
     rev: 0.9.2
+=======
+    rev: "0.9.2"
+>>>>>>> after updating
     hooks:
       - id: nbstripout
         args:
