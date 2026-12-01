@@ -59,3 +59,9 @@
 
 - [ ] get "working" code in Brandon and Angela hands. Meet with angela next
       thursday.
+
+## coding todo
+
+- [ ] rename `RCertification.Cylinder_Results.name` to `serial`
+- [ ] Validate above serial number
+- [ ] Add `serial, cylinder_number` table

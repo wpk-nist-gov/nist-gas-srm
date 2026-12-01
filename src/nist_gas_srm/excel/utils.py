@@ -55,9 +55,10 @@ def maybe_dropna(df: pd.DataFrame | None, **kwargs: Any) -> pd.DataFrame | None:
 def get_frame(
     io: Any,
     sheet_name: str,
+    how: Any = "all",
     **kwargs: Any,
 ) -> pd.DataFrame:
-    return pd.read_excel(io, sheet_name=sheet_name, **kwargs).dropna(how="all")  # pyright: ignore[reportUnknownMemberType]
+    return pd.read_excel(io, sheet_name=sheet_name, **kwargs).dropna(how=how)  # pyright: ignore[reportUnknownMemberType]
 
 
 def validate_sheet_name(

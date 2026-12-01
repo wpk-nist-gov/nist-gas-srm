@@ -68,7 +68,7 @@ class FromSRMQuery(SQLModel):
         """
         Match patterns like:
 
-        "{srm_number}{batch}-{lot}" with batch/lot optional
+        "{srm_number}{batch}?-{lot}" with batch/lot optional
 
         or
 
@@ -126,7 +126,15 @@ class SRMBase(SQLModel):
     """Metadata base class"""
 
     __table_args__ = (
-        UniqueConstraint("srm_number", "batch", "lot", name="unique_user_product"),
+        UniqueConstraint(
+            "srm_number",
+            "batch",
+            "lot",
+            "analyte",
+            "diluent",
+            "version",
+            name="unique_user_product",
+        ),
     )
 
     model_config = SQLModelConfig(ignored_types=(hybrid_property,))
@@ -139,7 +147,11 @@ class SRMBase(SQLModel):
     srm_number: int = Field(index=True)
     batch: OptionalLowerString = None
     lot: LowerString
+    analyte: str | None = None
+    diluent: str | None = None
     version: str | None = None
+
+    path: str | None = None
 
     timestamp: Annotated[datetime, BeforeValidator(validate.validate_timestamp)] = (
         Field(

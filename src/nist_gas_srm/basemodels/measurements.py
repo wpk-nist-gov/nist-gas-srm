@@ -1,8 +1,10 @@
 # ruff:file-ignore[commented-out-code]
 
+import logging
 import uuid
 from typing import (
     Annotated,
+    Any,
     Self,
     TypeAlias,
     cast,
@@ -30,6 +32,8 @@ from .keys import (
 from .utils import (
     to_pascal,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # * Keys
@@ -74,9 +78,11 @@ class SampleIDAndNumber(SQLModel):
 
     @model_validator(mode="after")
     def verify_sample_number(self) -> Self:
-        if int(parse_nist_serial_number(self.serial)["sample"]) != self.number:
-            msg = f"Serial number {self.serial} inconsistent with sample number {self.number}"
-            raise ValueError(msg)
+        number = int(parse_nist_serial_number(self.serial)["sample"])
+        if number != self.number:
+            msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
+            logger.warning(msg)
+        # self.number = number
         return self
 
 
@@ -85,6 +91,38 @@ class SampleIDAndNumberUpdate(SQLModel):
 
     name: str | None = None
     number: int | None = None
+
+
+class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterface):
+    @override
+    @classmethod
+    def dicts_to_dataframe(
+        cls,
+        data: list[dict[str, Any]],
+        drop_colnames: list[str] | None = None,
+        drop_dbnames: list[str] | None = None,
+    ) -> pd.DataFrame | None:
+        out = super().dicts_to_dataframe(
+            data=data, drop_colnames=drop_colnames, drop_dbnames=drop_dbnames
+        )
+        if out is None:
+            return out
+
+        # add in sample number column
+        col_id = out.columns.get_loc("SampleID")
+        if not isinstance(col_id, int):
+            msg = "Could not determine `SampleID` column"
+            raise TypeError(msg)
+
+        out.insert(
+            col_id + 1,
+            "SampleNo",
+            [
+                int(parse_nist_serial_number(value)["sample"])
+                for value in out["SampleID"]
+            ],
+        )
+        return out
 
 
 # ** Ratio Data
@@ -108,7 +146,8 @@ class MeasurementsRatiosPublic(MeasurementsRatiosBase, IDPrimaryKeyPublic):
 
 
 class MeasurementsRatiosCreate(
-    MeasurementsRatiosBase, excel.interface.SQLDataFrameInterface
+    MeasurementsRatiosBase,
+    SampleIDAndNumberSQLDataFrameInterface,
 ):
     dataframe_name = "ratios"
     sheet_name = excel.interface.SheetNames.ratio
@@ -154,7 +193,8 @@ class MeasurementsVendorsPublic(MeasurementsVendorsBase, IDPrimaryKeyPublic):
 
 
 class MeasurementsVendorsCreate(
-    MeasurementsVendorsBase, excel.interface.SQLDataFrameInterface
+    MeasurementsVendorsBase,
+    SampleIDAndNumberSQLDataFrameInterface,
 ):
     dataframe_name = "vendors"
     sheet_name = excel.interface.SheetNames.vendor

@@ -343,7 +343,7 @@ def get_srms(
         ]
 
         return basemodels.results.ResponseEnvelopeMult(
-            message="Hello there",
+            message="Success",
             data=[model.model_validate(d) for d in data_db],
         )
 
@@ -796,7 +796,7 @@ def get_srm_single(
         ]
 
         params: dict[str, Any] = {
-            "message": "Hello",
+            "message": "success",
             "data": model.model_validate(data_db),
         }
         return basemodels.results.ResponseEnvelope(**params)
