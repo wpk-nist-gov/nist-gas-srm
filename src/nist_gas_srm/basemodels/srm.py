@@ -139,9 +139,7 @@ class SRMBase(SQLModel):
 
     model_config = SQLModelConfig(ignored_types=(hybrid_property,))
 
-    description: str | None = Field(
-        sa_column=Column("description", VARCHAR), default=None
-    )
+    nominal: str | None = Field(sa_column=Column("nominal", VARCHAR), default=None)
     units: str = "ppm"
 
     srm_number: int = Field(index=True)
@@ -151,7 +149,7 @@ class SRMBase(SQLModel):
     diluent: str | None = None
     version: str | None = None
 
-    path: str | None = None
+    source: str | None = None
 
     timestamp: Annotated[datetime, BeforeValidator(validate.validate_timestamp)] = (
         Field(
@@ -188,7 +186,7 @@ class SRMCreate(SRMBase, FromSRMQuery):
     # NOTE row and column are base 1, NOT base 0
     row_column_mapping: ClassVar[dict[str, tuple[int, int]]] = {
         "srm_query": (21, 11),
-        "description": (22, 11),
+        "nominal": (22, 11),
         "units": (23, 11),
     }
 
@@ -225,7 +223,7 @@ class SRMCreate(SRMBase, FromSRMQuery):
         """Write metadata to excel object"""
         data = {
             "srm_query": f"SRM {self.srm_number}{self.batch or ''}",
-            "description": self.description or "",
+            "nominal": self.nominal or "",
             "units": self.units or "",
         }
 

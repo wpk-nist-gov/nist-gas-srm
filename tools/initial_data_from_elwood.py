@@ -427,7 +427,7 @@ def add_srm(
     if path.parent.name == "old" or VERSION_MAPPING.get(path, {}).get("skip", False):
         return None
 
-    def _infer_version() -> str | None:
+    def _infer_version() -> tuple[str, str] | None:
         year = next(p.name for p in path.parents if p.name.startswith("FY")).replace(
             "FY", ""
         )
@@ -450,7 +450,7 @@ def add_srm(
         excelfile,
         version=version,
         **ANALYTE_MAPPING[path_relative],
-        path=str(path_relative),
+        source=str(path_relative),
     )
     logger.info("metadata %s", srm_metadata.model_dump_json())
 
