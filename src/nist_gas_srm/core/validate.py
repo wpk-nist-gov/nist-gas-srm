@@ -111,3 +111,19 @@ def possible_int_to_str(s: Any) -> str:
     if isinstance(s, str):
         return s
     return str(int(s))
+
+
+def normalize_year(v: Any, cutoff: int = 50) -> Any:
+    # Handle strings like "98" or "2024" (and ignore non-numeric strings so Pydantic fails normally)
+    if isinstance(v, str):
+        v = v.strip()
+        if not v.isdigit():
+            return v
+        v = int(v)
+
+    # Expand 2-digit integers (0-99) to 4-digit years
+    # Adjust the cutoff (e.g., 50) depending on whether you are handling birth years or future dates
+    if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 99:  # ruff: ignore[magic-value-comparison]
+        return 2000 + v if v <= cutoff else 1900 + v
+
+    return v

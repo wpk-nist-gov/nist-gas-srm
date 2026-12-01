@@ -318,41 +318,33 @@ def _get_path_relative_to_root(path: Path) -> Path:
 
 # * version mapping --------------------------------------------------------------------
 _versions_duplicates = {
-    "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1allstds.xls": {
-        "version": "fy17-rv4.1-1-allstds"
-    },
-    "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1.xls": {"version": "fy17-rv4.1-1"},
+    "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1allstds.xls": {"version": "rv4.1-1-allstds"},
+    "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1.xls": {"version": "rv4.1-1"},
     "FY19/SRM1689a/last_homog_only/SRM1689a_SeriesB_KJH_CEC-RV6-lasthomog.xls": {
-        "version": "fy19-rv6-1-lasthomog"
+        "version": "rv6-1-lasthomog"
     },
     "FY19/SRM1689a/all_ratios/SRM1689a_SeriesB_KJH_CEC-RV6-allratios.xls": {
-        "version": "fy19-rv6-1"
+        "version": "rv6-1"
     },
-    "FY22/SRM1694a/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {"version": "fy22-rv6.4-1"},
+    "FY22/SRM1694a/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {"version": "rv6.4-1"},
     "FY22/SRM1694a/first_run/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {
-        "version": "fy22-rv6.4-1-firstrun"
+        "version": "rv6.4-1-firstrun"
     },
-    "FY13/SRM1720-CO2-R.xls": {"version": "fy13-rv1-1"},
-    "FY13/SRM1720-CO2-Ra.xls": {"version": "fy13-rv1-1a"},
-    "FY17/SRM2622a_SeriesF_WRM_CEL-RV4.1.xls": {"version": "fy17-rv4.1-1"},
-    "FY17/SRM2622a_SeriesF_WRM_CEL-2ndorder-RV4.1.xls": {
-        "version": "fy17-rv4.1-1-2ndorder"
-    },
+    "FY13/SRM1720-CO2-R.xls": {"version": "rv1-1"},
+    "FY13/SRM1720-CO2-Ra.xls": {"version": "rv1-1a"},
+    "FY17/SRM2622a_SeriesF_WRM_CEL-RV4.1.xls": {"version": "rv4.1-1"},
+    "FY17/SRM2622a_SeriesF_WRM_CEL-2ndorder-RV4.1.xls": {"version": "rv4.1-1-2ndorder"},
     "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1_1%Uoverride.xls": {
-        "version": "fy20-rv6.1-1",
+        "version": "rv6.1-1",
         "skip": True,
     },
     "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1.xls": {
-        "version": "fy20-rv6.1-1"
+        "version": "rv6.1-1"
     },
-    "FY25/SRM2631a/SRM2631a_SeriesH_JEN(LSC)_NO_CEC-RV6.4.xls": {
-        "version": "fy25-rv6.4-1"
-    },
-    "FY25/SRM2631a/SRM2631a_SeriesH_QA_LSC_CEC-RV6.4.xls": {
-        "version": "fy25-rv6.4-1-qa"
-    },
-    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013_CEC-RV5.xls": {"version": "fy18-rv5-1"},
-    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013.xls": {"version": "fy18-rv2-1"},
+    "FY25/SRM2631a/SRM2631a_SeriesH_JEN(LSC)_NO_CEC-RV6.4.xls": {"version": "rv6.4-1"},
+    "FY25/SRM2631a/SRM2631a_SeriesH_QA_LSC_CEC-RV6.4.xls": {"version": "rv6.4-1-qa"},
+    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013_CEC-RV5.xls": {"version": "rv5-1"},
+    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013.xls": {"version": "rv2-1"},
 }
 
 _versions = {
@@ -427,20 +419,20 @@ def add_srm(
     if path.parent.name == "old" or VERSION_MAPPING.get(path, {}).get("skip", False):
         return None
 
-    def _infer_version() -> tuple[str, str] | None:
-        year = next(p.name for p in path.parents if p.name.startswith("FY")).replace(
-            "FY", ""
-        )
+    def _infer_version() -> str | None:
         if (m := R_CODE_VERSION_RE.match(path.name)) is None:
             return None
         r_version = m.group("version") or 1
-        return f"fy{year}-rv{r_version}-1"
+        return f"rv{r_version}-1"
 
     if (version := VERSION_MAPPING.get(path, {}).get("version")) is None and (
         version := _infer_version()
     ) is None:
         return None
 
+    year = next(p.name for p in path.parents if p.name.startswith("FY")).replace(
+        "FY", ""
+    )
     excelfile = pd.ExcelFile(path)
     path_relative = _get_path_relative_to_root(path)
 
@@ -450,6 +442,7 @@ def add_srm(
         excelfile,
         version=version,
         **ANALYTE_MAPPING[path_relative],
+        fy=year,
         source=str(path_relative),
     )
     logger.info("metadata %s", srm_metadata.model_dump_json())

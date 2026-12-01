@@ -130,9 +130,10 @@ class SRMBase(SQLModel):
             "srm_number",
             "batch",
             "lot",
+            "fy",
+            "version",
             "analyte",
             "diluent",
-            "version",
             name="unique_user_product",
         ),
     )
@@ -145,12 +146,12 @@ class SRMBase(SQLModel):
     srm_number: int = Field(index=True)
     batch: OptionalLowerString = None
     lot: LowerString
+    fy: Annotated[int | None, BeforeValidator(validate.normalize_year)] = None
+    version: str | None = None
     analyte: str | None = None
     diluent: str | None = None
-    version: str | None = None
 
     source: str | None = None
-
     timestamp: Annotated[datetime, BeforeValidator(validate.validate_timestamp)] = (
         Field(
             sa_column=Column(DateTime(timezone=True), nullable=False),
@@ -246,7 +247,10 @@ class SRMQuery(FromSRMQuery):
     srm_number: int | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
-    version: OptionalLowerString = None
+    fy: Annotated[int | None, BeforeValidator(validate.normalize_year)] = None
+    version: str | None = None
+    analyte: str | None = None
+    diluent: str | None = None
 
 
 class SRMQueryFuzzy(SQLModel):
