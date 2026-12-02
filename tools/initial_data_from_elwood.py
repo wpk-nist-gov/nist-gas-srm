@@ -317,38 +317,81 @@ def _get_path_relative_to_root(path: Path) -> Path:
 
 
 # * version mapping --------------------------------------------------------------------
+# fmt: off
 _versions_duplicates = {
+    "FY11/SRM1659a-R.xls": {"version": "rv1-1"},
+    "FY13/SRM1659a-RV2.xls": {"version": "rv2-1"},
+
+    "FY19/SRM1661a/SRM1661a_Series J_KJH_CEC-RV6.xls": {"version": "rv6-1"},
+    "FY20/SRM1661a/SRM1661a_Series J_KJH_CEC-RV6.2.xls": {"version": "rv6.2-1"},
+    "FY13/SRM1661a-RV3.xls": {"version": "rv3-1"},
+    "FY14/SRM1661a-RV3.xls": {"version": "rv3-2"},
+
     "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1allstds.xls": {"version": "rv4.1-1-allstds"},
     "FY17/SRM1684b_SeriesU_JC_NO_CEL-RV4.1.xls": {"version": "rv4.1-1"},
-    "FY19/SRM1689a/last_homog_only/SRM1689a_SeriesB_KJH_CEC-RV6-lasthomog.xls": {
-        "version": "rv6-1-lasthomog"
-    },
-    "FY19/SRM1689a/all_ratios/SRM1689a_SeriesB_KJH_CEC-RV6-allratios.xls": {
-        "version": "rv6-1"
-    },
+
+    "FY15/SRM1685b_SeriesM_CEL_NO_CEL-RV4.xls": {"version": "rv4-1"},
+    "FY14/SRM1685b_SeriesM_NO_CEL-RV3.xls": {"version": "rv3-1"},
+
+    "FY17/SRM1687b_SeriesM_CEL_NO_CEL-RV4.1.xls": {"version": "rv4.1-1"},
+    "FY17/SRM1687b_SeriesM_CEL_NO_CEL-RV4.xls": {"version": "rv4-1"},
+
+    "FY17/SRM1687b_SeriesM_CEL_NOx_CEL-RV4.1.xls": {"version": "rv4.1-1"},
+    "FY17/SRM1687b_SeriesM_CEL_NOx_CEL-RV4.xls": {"version": "rv4-1"},
+
+    "FY19/SRM1689a/last_homog_only/SRM1689a_SeriesB_KJH_CEC-RV6-lasthomog.xls": {"version": "rv6-1-lasthomog"},
+    "FY19/SRM1689a/all_ratios/SRM1689a_SeriesB_KJH_CEC-RV6-allratios.xls": {"version": "rv6-1-allratios"},
+
+    # take closer look
     "FY22/SRM1694a/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {"version": "rv6.4-1"},
-    "FY22/SRM1694a/first_run/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {
-        "version": "rv6.4-1-firstrun"
-    },
+    "FY22/SRM1694a/first_run/SRM1694a_SeriesK_KJH_CEC-RV6.4.xls": {"version": "rv6.4-1-firstrun"},
+
+    # take closer look
+    "FY18/SRM1696a/SRM1696a_SeriesE_KJH_MEK_CEC-2ndOrder-allcylinders-RV6.xls": {"version": "rv6-1-fy18"},
+    "FY19/SRM1696a/SRM1696a_SeriesE_KJH_MEK_CEC-2ndOrder-allcylinders-RV6.xls": {"version": "rv6-1-fy19"},
+
+    "FY13/SRM1720-CO2-RV2.xls": {"version": "rv2-1"},
     "FY13/SRM1720-CO2-R.xls": {"version": "rv1-1"},
     "FY13/SRM1720-CO2-Ra.xls": {"version": "rv1-1a"},
+
+    # take closer look
+    "FY15/SRM1721_SeriesA_GCR_CEL-RV3.xls": {"version": "rv3-1-fy15"},
+    "FY14/1721 CH4-RV3.xls": {"version": "rv3-1"},
+
+    "FY18/SRM2620a/SRM2620a_SeriesH_KJH_Height_CEC-RV5.xls": {"version": "rv5-1"},
+    "FY18/SRM2620a/SRM2620a_SeriesH_KJH_CEC-RV4.1.xls": {"version": "rv4.1-1"},
+
     "FY17/SRM2622a_SeriesF_WRM_CEL-RV4.1.xls": {"version": "rv4.1-1"},
     "FY17/SRM2622a_SeriesF_WRM_CEL-2ndorder-RV4.1.xls": {"version": "rv4.1-1-2ndorder"},
-    "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1_1%Uoverride.xls": {
-        "version": "rv6.1-1",
-        "skip": True,
-    },
-    "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1.xls": {
-        "version": "rv6.1-1"
-    },
+
+    "FY18/SRM2628a/SRM2628a-SeriesI-JC-CEL-RV4.1-all-ORIGINAL-2017Dec05.xls": {"version": "rv4.1-1"},
+    "FY18/SRM2628a/SRM2628a_SeriesI_JC_CEL-all-RV5.xls": {"version": "rv5-1"},
+    "FY20/SRM2628a/SRM2628a_SeriesI_JC_CEC-updated-RV6.1.xls": {"version": "rv6.1-1"},
+
+    "FY18/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-RV5.xls": {"version": "rv5-1"},
+    "FY17/SRM2629a_SeriesH_JC_NO_CEL-RV4.1.xls": {"version": "rv4.1-1"},
+    "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1_1%Uoverride.xls": {"version": "rv6.1-1", "skip": True},
+    "FY20/SRM2629a/SRM2629a_SeriesH_JC_NO_CEC-updated-RV6.1.xls": {"version": "rv6.1-1"},
+
+    "FY14/SRM2631a-NO-RV3.xls": {"version": "rv3-1"},
+    "FY16/SRM2631a_SeriesG_QA_MEK_CEL-RV4.xls": {"version": "rv4-1"},
     "FY25/SRM2631a/SRM2631a_SeriesH_JEN(LSC)_NO_CEC-RV6.4.xls": {"version": "rv6.4-1"},
     "FY25/SRM2631a/SRM2631a_SeriesH_QA_LSC_CEC-RV6.4.xls": {"version": "rv6.4-1-qa"},
+
+    "FY13/SRM2635a-CO-RV2.xls": {"version": "rv2-1"},
     "FY18/SRM2635a/SRM2635a-CO-RV2-from2013_CEC-RV5.xls": {"version": "rv5-1"},
-    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013.xls": {"version": "rv2-1"},
+    "FY18/SRM2635a/SRM2635a-CO-RV2-from2013.xls": {"version": "rv2-1", "skip": True}
 }
+# fmt: on
 
 _versions = {
     **_versions_duplicates,
+    # Need NIST Serial numbers
+    # - missing all serials
+    "FY15/SRM1693a_SeriesM_MEK_CEL-RV3.xls": {"skip": True},
+    "FY15/SRM1720_SeriesA_MEK_CEL-RV3.xls": {"skip": True},
+    "FY14/SRM1720-N2O-RV3.xls": {"skip": True},
+    "FY13/SRM1720-CH4-RV2.xls": {"skip": True},
     # - Bad SampleIDs in `Vendor Data` sheet.
     # - ID `212-E10` should be `212-E-10`.
     "FY25/SRM2751/SRM2751_SeriesE_IAA_CEC-RV6.4.xls": {
@@ -364,12 +407,6 @@ _versions = {
     "FY14/SRM2637-RV3.xls": {"skip": True},
     # - Swapped `SampleID` and `SampleNo` columns
     "FY13/SRM1681b-RV3.xls": {"skip": True},
-    # Need NIST Serial numbers
-    # - missing all serials
-    "FY15/SRM1693a_SeriesM_MEK_CEL-RV3.xls": {"skip": True},
-    "FY15/SRM1720_SeriesA_MEK_CEL-RV3.xls": {"skip": True},
-    "FY14/SRM1720-N2O-RV3.xls": {"skip": True},
-    "FY13/SRM1720-CH4-RV2.xls": {"skip": True},
     # - Missing 2 serials, but inconsistent
     #   Also bad `LS ID` in `Past LS.Past lot standards` table
     "FY14/SRM1720-CO-RV3.xls": {"skip": True},
@@ -416,23 +453,14 @@ def add_srm(
     path: Path,
 ) -> Path | None:
 
-    if path.parent.name == "old" or VERSION_MAPPING.get(path, {}).get("skip", False):
+    if "old" in path.parts or VERSION_MAPPING.get(path, {}).get("skip", False):
         return None
 
-    def _infer_version() -> str | None:
-        if (m := R_CODE_VERSION_RE.match(path.name)) is None:
-            return None
-        r_version = m.group("version") or 1
-        return f"rv{r_version}-1"
-
-    if (version := VERSION_MAPPING.get(path, {}).get("version")) is None and (
-        version := _infer_version()
-    ) is None:
+    if (
+        version := VERSION_MAPPING.get(path, {}).get("version")
+    ) is None and R_CODE_VERSION_RE.match(path.name) is None:
         return None
 
-    year = next(p.name for p in path.parents if p.name.startswith("FY")).replace(
-        "FY", ""
-    )
     excelfile = pd.ExcelFile(path)
     path_relative = _get_path_relative_to_root(path)
 
@@ -442,7 +470,6 @@ def add_srm(
         excelfile,
         version=version,
         **ANALYTE_MAPPING[path_relative],
-        fy=year,
         source=str(path_relative),
     )
     logger.info("metadata %s", srm_metadata.model_dump_json())

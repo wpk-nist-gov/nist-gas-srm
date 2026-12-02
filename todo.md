@@ -39,22 +39,22 @@
 ## Right now
 
 - [x] Get data
-- [ ] Testing (in progress)
+- [x] Testing (in progress)
 - [ ] Plotting (discussed. Get API to brandon)
 - [ ] ROA
-- [ ] Connect to SRM (Talking with Angela)
+- [x] Connect to SRM (Talking with Angela)
 
 - [ ] Talk to angela about connecting to SRM database/web-api
-- [ ] What to do with multiple versions...
+- [x] What to do with multiple versions...
 
 ## New to do
 
 - [ ] Cylinder ID = Vendor
 - [ ] Serial number = NIST specific
-- [ ] Add Cylinder ID and serial number.
-- [ ] check sample ID vs sample Number
+- [x] Add Cylinder ID and serial number.
+- [x] check sample ID vs sample Number
 
-- [ ] Talk to Jared about gas cylinder inventory database. (Add Dinis onto
+- [x] Talk to Jared about gas cylinder inventory database. (Add Dinis onto
       invite).
 
 - [ ] get "working" code in Brandon and Angela hands. Meet with angela next
@@ -62,6 +62,6 @@
 
 ## coding todo
 
-- [ ] rename `RCertification.Cylinder_Results.name` to `serial`
-- [ ] Validate above serial number
-- [ ] Add `serial, cylinder_number` table
+- [x] rename `RCertification.Cylinder_Results.name` to `serial`
+- [x] Validate above serial number
+- [x] Add `serial, cylinder_number` table (already there in Vendor data)

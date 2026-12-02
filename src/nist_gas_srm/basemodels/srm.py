@@ -130,7 +130,6 @@ class SRMBase(SQLModel):
             "srm_number",
             "batch",
             "lot",
-            "fy",
             "version",
             "analyte",
             "diluent",
@@ -146,7 +145,6 @@ class SRMBase(SQLModel):
     srm_number: int = Field(index=True)
     batch: OptionalLowerString = None
     lot: LowerString
-    fy: Annotated[int | None, BeforeValidator(validate.normalize_year)] = None
     version: str | None = None
     analyte: str | None = None
     diluent: str | None = None
@@ -247,7 +245,6 @@ class SRMQuery(FromSRMQuery):
     srm_number: int | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
-    fy: Annotated[int | None, BeforeValidator(validate.normalize_year)] = None
     version: str | None = None
     analyte: str | None = None
     diluent: str | None = None

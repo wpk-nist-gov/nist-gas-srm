@@ -307,6 +307,10 @@ class StandardAnalysisGenLineSolutionCreate(
             fill_from=(23, "T"),
         )
 
+        # zero out other columns
+        # for rowx in range(start + 1, start + 1 + len(obj)):
+        #     target_cell = worksheet.cell(row=rowx, column=)
+
 
 class StandardAnalysisGenLineSolutionUpdate(_StandardAnalysisForeignKeyUpdate):
     x_solution: float | None = None
