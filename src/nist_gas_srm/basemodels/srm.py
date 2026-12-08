@@ -137,7 +137,9 @@ class SRMBase(SQLModel):
         ),
     )
 
-    model_config = SQLModelConfig(ignored_types=(hybrid_property,))
+    model_config = SQLModelConfig(
+        ignored_types=(hybrid_property,), revalidate_instances="never"
+    )
 
     nominal: str | None = Field(sa_column=Column("nominal", VARCHAR), default=None)
     units: str = "ppm"

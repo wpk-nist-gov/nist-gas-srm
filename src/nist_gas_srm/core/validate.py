@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+from logging import getLogger
 from math import isnan
 from typing import TYPE_CHECKING, cast
+
+from .utils import LOT_TEMPLATE_PATTERN
 
 if TYPE_CHECKING:
     from typing import Any, TypeVar
 
+    import pandas as pd
+
     T = TypeVar("T")
+
+
+logger = getLogger(__name__)
 
 
 # * Dataframe/excel utils
@@ -127,3 +135,38 @@ def normalize_year(v: Any, cutoff: int = 50) -> Any:
         return 2000 + v if v <= cutoff else 1900 + v
 
     return v
+
+
+def nist_serial(s: str | None) -> str | None:
+    if s is None or LOT_TEMPLATE_PATTERN.match(s) is not None:
+        return s
+    msg = f"Serial {s} invalid"
+    raise ValueError(msg)
+
+
+def verify_dataframe_nist_serial_number(
+    df: pd.DataFrame | None,
+    serial_name: str = "SampleID",
+    number_name: str = "SampleNo",
+    fail_fast: bool = False,
+    prefix: str = "",
+) -> None:
+    if df is None:
+        return
+
+    from .utils import parse_nist_serial_number
+
+    errors: list[tuple[Any, Any]] = []
+    for _, (serial, number) in df[[serial_name, number_name]].iterrows():
+        n = parse_nist_serial_number(serial)["sample"]
+        if int(n) != int(number):
+            errors.append((serial, number))
+            if fail_fast:
+                break
+
+    if errors:
+        msg = f"{prefix}Bad SampleID/SampleNo."
+        for error in errors:
+            logger.error("%sSampleID %s inconsistent with SampleNo %s", prefix, *error)
+            msg += f"\n  SampleID {error[0]} inconsistent with SampleNo {error[1]}."
+        raise ValueError(msg)

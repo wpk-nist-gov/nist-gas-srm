@@ -6,6 +6,7 @@ import itertools
 import operator
 import re
 from collections.abc import MutableMapping
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from .missing import MISSING
@@ -156,3 +157,10 @@ def get_in(
 
     msg = f"Keys {list(keys)} not found and no default or factory"
     raise ValueError(msg)
+
+
+def maybe_get_path(x: Any) -> Path | str:
+    try:
+        return Path(x)
+    except TypeError:
+        return str(x)

@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+import warnings
 from typing import (
     Annotated,
     Any,
@@ -10,6 +11,7 @@ from typing import (
     cast,
 )
 
+import numpy as np
 import pandas as pd
 from openpyxl import Workbook
 from pydantic import BeforeValidator, model_validator
@@ -22,7 +24,7 @@ from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 from nist_gas_srm import excel
 from nist_gas_srm.core import validate
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.utils import parse_nist_serial_number
+from nist_gas_srm.core.utils import maybe_get_path, parse_nist_serial_number
 
 from .keys import (
     IDPrimaryKeyPublic,
@@ -73,27 +75,61 @@ class MeasurementsUpdate(SRMForeignKeyUpdate):
 class SampleIDAndNumber(SQLModel):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    serial: str = Field(index=True, validation_alias="SampleID")
-    number: int = Field(validation_alias="SampleNo", exclude=True)
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="SampleID"
+    )
+    # number: int = Field(validation_alias="SampleNo", exclude=True)
 
-    @model_validator(mode="after")
-    def verify_sample_number(self) -> Self:
-        number = int(parse_nist_serial_number(self.serial)["sample"])
-        if number != self.number:
-            msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
-            logger.warning(msg)
-        # self.number = number
-        return self
+    # @model_validator(mode="after")
+    # def verify_sample_number(self) -> Self:
+    #     number = int(parse_nist_serial_number(self.serial)["sample"])
+    #     if number != self.number:
+    #         msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
+    #         logger.warning(msg)
+    #         raise ValueError(msg)
+    #     # self.number = number
+    #     return self
 
 
 class SampleIDAndNumberUpdate(SQLModel):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str | None = None
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
     number: int | None = None
+
+    @model_validator(mode="after")
+    def verify_sample_number_one(self) -> Self:
+        if self.serial is None or self.number is None:
+            return self
+
+        number = int(parse_nist_serial_number(self.serial)["sample"])
+        if number != self.number:
+            msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
+            logger.warning(msg)
+            warnings.warn(msg, stacklevel=2)
+        return self
 
 
 class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterface):
+    number: Annotated[int | None, Field(validation_alias="SampleNo", exclude=True)] = (
+        None
+    )
+
+    @model_validator(mode="after")
+    def verify_sample_number_two(self) -> Self:
+        if self.number is None:
+            return self
+
+        serial = cast("str", getattr(self, "serial"))  # ruff: ignore[get-attr-with-constant]
+        number = int(parse_nist_serial_number(serial)["sample"])
+        if number != self.number:
+            msg = f"{type(self).__name__}: serial number {serial} inconsistent with sample number {self.number}"
+            logger.warning(msg)
+            warnings.warn(msg, stacklevel=2)
+            self.number = number
+            # raise ValueError(msg)
+        return self
+
     @override
     @classmethod
     def dicts_to_dataframe(
@@ -202,7 +238,24 @@ class MeasurementsVendorsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
-        return cls._get_optional_frame(excelfile, usecols="A:D")
+        if (out := cls._get_optional_frame(excelfile, usecols="A:D")) is None:
+            return out
+
+        # check if `SampleID` and `SampleNo` are swapped
+        if out["SampleID"].dtype == np.dtype(int) and pd.api.types.is_string_dtype(
+            out["SampleNo"]
+        ):
+            logger.warning(
+                "%s: Swapping Vendor integer SampleID with string SampleNo",
+                maybe_get_path(excelfile),
+            )
+            sample_id = out["SampleNo"]
+            sample_no = out["SampleID"]
+
+            out["SampleID"] = sample_id
+            out["SampleNo"] = sample_no
+
+        return out
 
 
 class MeasurementsVendorsUpdate(SampleIDAndNumberUpdate, _MeasurementsForeignKeyUpdate):
