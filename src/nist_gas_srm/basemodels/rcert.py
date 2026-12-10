@@ -350,7 +350,9 @@ class RCertAdditionalLotStandardsUpdate(_RCertForeignKeyUpdate):
 class RCertCylinderResultsBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(validation_alias="Sample")
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="Sample"
+    )
     value: float = Field(validation_alias="Value")
     uncert: float = Field(validation_alias=SQLAliasChoices("Uncert", "uncertainty"))
     uncert_ci95: float = Field(validation_alias="95% CI")
@@ -389,7 +391,7 @@ class RCertCylinderResultsCreate(RCertCylinderResultsBase, SQLDataFrameInterface
 
 
 class RCertCylinderResultsUpdate(_RCertForeignKeyUpdate):
-    name: str | None = None
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
     value: float | None = None
     uncert: float | None = None
     uncert_ci95: float | None = None
@@ -575,7 +577,10 @@ class RCertOutliersBase(RCertForeignKey):
         alias_generator=to_pascal,
         populate_by_name=True,
     )
-    name: str = Field(validation_alias="SampleID")
+
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="SampleID"
+    )
     ratio: float
     # TODO(wpk): make this a bool with where test == "OUT"
     test_out: TestOutAnn
@@ -633,10 +638,10 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
 
 
 class RCertOutliersUpdate(_RCertForeignKeyUpdate):
-    name: str | None = Field(validation_alias="Test", default=None)
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
+    ratio: float | None = None
     # TODO(wpk): make this a bool with where test == "OUT"
     test_out: TestOutOptionalAnn = None
-    ratio: float | None = None
     value: float | None = None
 
 

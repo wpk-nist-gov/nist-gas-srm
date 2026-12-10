@@ -78,17 +78,6 @@ class SampleIDAndNumber(SQLModel):
     serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
         index=True, validation_alias="SampleID"
     )
-    # number: int = Field(validation_alias="SampleNo", exclude=True)
-
-    # @model_validator(mode="after")
-    # def verify_sample_number(self) -> Self:
-    #     number = int(parse_nist_serial_number(self.serial)["sample"])
-    #     if number != self.number:
-    #         msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
-    #         logger.warning(msg)
-    #         raise ValueError(msg)
-    #     # self.number = number
-    #     return self
 
 
 class SampleIDAndNumberUpdate(SQLModel):
