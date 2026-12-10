@@ -59,12 +59,25 @@ LOT_TEMPLATE_PATTERN = re.compile(
 )
 
 
-def parse_nist_serial_number(s: str) -> dict[str, str]:
-    if (m := LOT_TEMPLATE_PATTERN.match(s)) is None:
-        msg = f"Failed to parse nist serial number {s}"
-        raise ValueError(msg)
+LOT_TEMPLATE_FALLBACK_PATTERN = re.compile(
+    r"""
+    (?P<series>\d+)
+    -
+    (?P<sample>\d+)
+    -
+    (?P<lot>[a-z]+)
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
+)
 
-    return m.groupdict()
+
+def parse_nist_serial_number(s: str) -> dict[str, str]:
+    for pattern in (LOT_TEMPLATE_PATTERN, LOT_TEMPLATE_FALLBACK_PATTERN):
+        if (m := pattern.match(s)) is not None:
+            return m.groupdict()
+
+    msg = f"Failed to parse nist serial number {s}"
+    raise ValueError(msg)
 
 
 def infer_lot_from_nist_serial_number(s: str) -> str:

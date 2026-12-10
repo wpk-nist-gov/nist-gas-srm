@@ -13,6 +13,28 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
+    ("s", "expected"),
+    [
+        ("10-A-1", {"series": "10", "lot": "A", "sample": "1"}),
+        ("10-1-A", {"series": "10", "lot": "A", "sample": "1"}),
+        (
+            "A-1-10",
+            pytest.raises(ValueError, match=r"Failed to parse nist serial number.*"),
+        ),
+        (
+            "10-1-1",
+            pytest.raises(ValueError, match=r"Failed to parse nist serial number.*"),
+        ),
+    ],
+)
+def test_parse_nist_serial_number(s: str, expected: Any) -> None:
+    expected_: Any = nullcontext(expected) if isinstance(expected, dict) else expected  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+
+    with expected_ as e:
+        assert mod.parse_nist_serial_number(s) == e
+
+
+@pytest.mark.parametrize(
     ("nested", "flat"),
     [
         (
