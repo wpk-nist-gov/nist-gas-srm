@@ -11,6 +11,7 @@ from sqlalchemy.sql.elements import BinaryExpression, ColumnElement
 from sqlmodel import Session, and_ as sql_and_, or_ as sql_or_, select
 
 from nist_gas_srm import basemodels
+from nist_gas_srm.basemodels.keys import IDPrimaryKey
 from nist_gas_srm.excel.interface import excel_to_json
 
 from . import models
@@ -103,27 +104,48 @@ def _get_where_from_srm_query_maybe_fuzzy(
     )
 
 
+# @overload
+# def _get_where_from_srm_table_id(
+#     srm_table_id: uuid.UUID,
+#     model: type[models.SRMTable] = models.SRMTable,
+# ) -> bool: ...
+# @overload
+# def _get_where_from_srm_table_id(
+#     srm_table_id: Sequence[uuid.UUID],
+#     model: type[models.SRMTable] = models.SRMTable,
+# ) -> ColumnElement[bool]: ...
+
+
+# def _get_where_from_srm_table_id(
+#     srm_table_id: uuid.UUID | Sequence[uuid.UUID],
+#     model: type[models.SRMTable] = models.SRMTable,
+# ) -> bool | ColumnElement[bool]:
+#     if isinstance(srm_table_id, uuid.UUID):
+#         return model.id == srm_table_id
+#     return sql_or_(
+#         *(_get_where_from_srm_table_id(obj, model=model) for obj in srm_table_id)
+#     )
+
+
 @overload
-def _get_where_from_srm_table_id(
-    srm_table_id: uuid.UUID,
-    model: type[models.SRMTable] = models.SRMTable,
+def _get_where_from_table_id(
+    table_id: uuid.UUID,
+    model: type[IDPrimaryKey] = models.SRMTable,
 ) -> bool: ...
 @overload
-def _get_where_from_srm_table_id(
-    srm_table_id: Sequence[uuid.UUID],
-    model: type[models.SRMTable] = models.SRMTable,
+def _get_where_from_table_id(
+    table_id: Sequence[uuid.UUID],
+    model: type[IDPrimaryKey] = models.SRMTable,
 ) -> ColumnElement[bool]: ...
 
 
-def _get_where_from_srm_table_id(
-    srm_table_id: uuid.UUID | Sequence[uuid.UUID],
-    model: type[models.SRMTable] = models.SRMTable,
+def _get_where_from_table_id(
+    table_id: uuid.UUID | Sequence[uuid.UUID],
+    model: type[IDPrimaryKey] = models.SRMTable,
 ) -> bool | ColumnElement[bool]:
-    if isinstance(srm_table_id, uuid.UUID):
-        return model.id == srm_table_id
-    return sql_or_(
-        *(_get_where_from_srm_table_id(obj, model=model) for obj in srm_table_id)
-    )
+    if isinstance(table_id, uuid.UUID):
+        return model.id == table_id
+    return sql_or_(*(_get_where_from_table_id(obj, model=model) for obj in table_id))
 
 
 # def _get_where_from_srm_query_regex(
@@ -153,13 +175,27 @@ def _get_srm_result(
     | Sequence[str | basemodels.srm.SRMQuery]
     | None = None,
     srm_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    measurements_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    standard_analysis_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    rcert_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
 ) -> ScalarResult[models.SRMTable]:
 
     query = select(models.SRMTable)
-    if srm_table_id is not None:
-        where_ = _get_where_from_srm_table_id(srm_table_id)
-        query = query.where(where_)
-        return session.exec(query)
+    for model, table_id in [
+        (models.SRMTable, srm_table_id),
+        (models.Measurements, measurements_table_id),
+        (models.StandardAnalysisTable, standard_analysis_table_id),
+        (models.RCertTable, rcert_table_id),
+    ]:
+        if table_id is not None:
+            where_ = _get_where_from_table_id(
+                table_id,
+                model=model,
+            )
+            if model != models.SRMTable:
+                query = query.join(model)
+            query = query.where(where_)
+            return session.exec(query)
 
     if srm_query is not None:
         where_ = _get_where_from_srm_query_maybe_fuzzy(srm_query)
@@ -204,6 +240,9 @@ def get_srms(
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
     srm_table_id: Sequence[uuid.UUID] | None = None,
+    measurements_table_id: Sequence[uuid.UUID] | None = None,
+    standard_analysis_table_id: Sequence[uuid.UUID] | None = None,
+    rcert_table_id: Sequence[uuid.UUID] | None = None,
     one: bool = False,
 ) -> Sequence[models.SRMTable]:
     """Get multiple srm"""
@@ -214,6 +253,9 @@ def get_srms(
         lot=lot,
         srm_query=srm_query,
         srm_table_id=srm_table_id,
+        measurements_table_id=measurements_table_id,
+        standard_analysis_table_id=standard_analysis_table_id,
+        rcert_table_id=rcert_table_id,
     )
 
     if one:
