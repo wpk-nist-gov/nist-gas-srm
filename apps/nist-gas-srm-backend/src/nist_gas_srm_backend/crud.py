@@ -3,7 +3,7 @@
 import logging
 import uuid
 from collections.abc import Iterable, Sequence
-from typing import overload
+from typing import Any, cast, overload
 
 import pandas as pd
 from sqlalchemy.engine.result import ScalarResult
@@ -106,24 +106,24 @@ def _get_where_from_srm_query_maybe_fuzzy(
 
 # @overload
 # def _get_where_from_srm_table_id(
-#     srm_table_id: uuid.UUID,
+#     table_id: uuid.UUID,
 #     model: type[models.SRMTable] = models.SRMTable,
 # ) -> bool: ...
 # @overload
 # def _get_where_from_srm_table_id(
-#     srm_table_id: Sequence[uuid.UUID],
+#     table_id: Sequence[uuid.UUID],
 #     model: type[models.SRMTable] = models.SRMTable,
 # ) -> ColumnElement[bool]: ...
 
 
 # def _get_where_from_srm_table_id(
-#     srm_table_id: uuid.UUID | Sequence[uuid.UUID],
+#     table_id: uuid.UUID | Sequence[uuid.UUID],
 #     model: type[models.SRMTable] = models.SRMTable,
 # ) -> bool | ColumnElement[bool]:
-#     if isinstance(srm_table_id, uuid.UUID):
-#         return model.id == srm_table_id
+#     if isinstance(table_id, uuid.UUID):
+#         return model.id == table_id
 #     return sql_or_(
-#         *(_get_where_from_srm_table_id(obj, model=model) for obj in srm_table_id)
+#         *(_get_where_from_srm_table_id(obj, model=model) for obj in table_id)
 #     )
 
 
@@ -174,27 +174,28 @@ def _get_srm_result(
     | basemodels.srm.SRMQuery
     | Sequence[str | basemodels.srm.SRMQuery]
     | None = None,
-    srm_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    # table_id_name: SubTableType = None,
     measurements_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
     standard_analysis_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
     rcert_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
 ) -> ScalarResult[models.SRMTable]:
 
     query = select(models.SRMTable)
-    for model, table_id in [
-        (models.SRMTable, srm_table_id),
+    for model, table_id_ in [
+        (models.SRMTable, table_id),
         (models.Measurements, measurements_table_id),
         (models.StandardAnalysisTable, standard_analysis_table_id),
         (models.RCertTable, rcert_table_id),
     ]:
         if table_id is not None:
-            where_ = _get_where_from_table_id(
-                table_id,
-                model=model,
+            where_ = _get_where_from_table_id(  # pyright: ignore[reportUnknownVariableType]
+                cast("Any", table_id_),
+                model=cast("Any", model),
             )
             if model != models.SRMTable:
                 query = query.join(model)
-            query = query.where(where_)
+            query = query.where(where_)  # pyright: ignore[reportUnknownArgumentType]
             return session.exec(query)
 
     if srm_query is not None:
@@ -219,7 +220,7 @@ def get_srm(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: str | basemodels.srm.SRMQuery | None = None,
-    srm_table_id: uuid.UUID | None = None,
+    table_id: uuid.UUID | None = None,
 ) -> models.SRMTable:
     """Get single srm"""
     return _get_srm_result(
@@ -228,7 +229,7 @@ def get_srm(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     ).one()
 
 
@@ -239,7 +240,7 @@ def get_srms(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
-    srm_table_id: Sequence[uuid.UUID] | None = None,
+    table_id: Sequence[uuid.UUID] | None = None,
     measurements_table_id: Sequence[uuid.UUID] | None = None,
     standard_analysis_table_id: Sequence[uuid.UUID] | None = None,
     rcert_table_id: Sequence[uuid.UUID] | None = None,
@@ -252,7 +253,7 @@ def get_srms(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
         measurements_table_id=measurements_table_id,
         standard_analysis_table_id=standard_analysis_table_id,
         rcert_table_id=rcert_table_id,
@@ -270,7 +271,7 @@ def get_rcert(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: str | basemodels.srm.SRMQuery | None = None,
-    srm_table_id: uuid.UUID | None = None,
+    table_id: uuid.UUID | None = None,
 ) -> models.RCertTable:
 
     return get_srm(
@@ -279,7 +280,7 @@ def get_rcert(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     ).rcert
 
 
@@ -290,7 +291,7 @@ def get_rcerts(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
-    srm_table_id: Sequence[uuid.UUID] | None = None,
+    table_id: Sequence[uuid.UUID] | None = None,
     one: bool = False,
 ) -> Sequence[models.RCertTable]:
 
@@ -302,7 +303,7 @@ def get_rcerts(
             batch=batch,
             lot=lot,
             srm_query=srm_query,
-            srm_table_id=srm_table_id,
+            table_id=table_id,
             one=one,
         )
     ]
@@ -315,7 +316,7 @@ def get_measurement(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: str | basemodels.srm.SRMQuery | None = None,
-    srm_table_id: uuid.UUID | None = None,
+    table_id: uuid.UUID | None = None,
 ) -> models.Measurements:
 
     return get_srm(
@@ -324,7 +325,7 @@ def get_measurement(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     ).measurements
 
 
@@ -335,7 +336,7 @@ def get_measurements(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
-    srm_table_id: Sequence[uuid.UUID] | None = None,
+    table_id: Sequence[uuid.UUID] | None = None,
     one: bool = False,
 ) -> Sequence[models.Measurements]:
 
@@ -347,7 +348,7 @@ def get_measurements(
             batch=batch,
             lot=lot,
             srm_query=srm_query,
-            srm_table_id=srm_table_id,
+            table_id=table_id,
             one=one,
         )
     ]
@@ -360,7 +361,7 @@ def get_standard_analysis(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: str | basemodels.srm.SRMQuery | None = None,
-    srm_table_id: uuid.UUID | None = None,
+    table_id: uuid.UUID | None = None,
 ) -> models.StandardAnalysisTable:
 
     return get_srm(
@@ -369,7 +370,7 @@ def get_standard_analysis(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     ).standard_analysis
 
 
@@ -380,7 +381,7 @@ def get_standard_analyses(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
-    srm_table_id: Sequence[uuid.UUID] | None = None,
+    table_id: Sequence[uuid.UUID] | None = None,
     one: bool = False,
 ) -> Sequence[models.StandardAnalysisTable]:
 
@@ -392,7 +393,7 @@ def get_standard_analyses(
             batch=batch,
             lot=lot,
             srm_query=srm_query,
-            srm_table_id=srm_table_id,
+            table_id=table_id,
             one=one,
         )
     ]

@@ -129,6 +129,7 @@ required-version = ">=0.11.8"
 default-groups = [ "dev" ]
 fork-strategy = "requires-python"
 exclude-newer = "7 days"
+exclude-newer-package = { fastapi = "0 days" }
 managed = true
 workspace.members = [
     "apps/nist-gas-srm-backend",

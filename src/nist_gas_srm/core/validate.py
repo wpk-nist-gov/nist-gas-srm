@@ -157,7 +157,7 @@ def verify_dataframe_nist_serial_number(
     from .utils import parse_nist_serial_number
 
     errors: list[tuple[Any, Any]] = []
-    for _, (serial, number) in df[[serial_name, number_name]].iterrows():
+    for serial, number in df[[serial_name, number_name]].itertuples():
         n = parse_nist_serial_number(serial)["sample"]
         if int(n) != int(number):
             errors.append((serial, number))

@@ -28,7 +28,7 @@ classifiers = [
     "Topic :: Scientific/Engineering",
 ]
 dependencies = [
-    "fastapi[standard]>=0.136.3",
+    "fastapi[standard]>=0.167.0",
     "nist-gas-srm",
     "pandas>=2.3.3",
     "pydantic>=2.13.5",

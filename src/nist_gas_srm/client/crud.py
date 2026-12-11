@@ -31,14 +31,14 @@ def _get_srm_params(
     srm_number: int | MissingType = MISSING,
     batch: str | MissingType | None = MISSING,
     lot: str | MissingType | None = MISSING,
-    srm_table_id: str | UUID | MissingType = MISSING,
+    table_id: str | UUID | MissingType = MISSING,
     raise_if_empty: bool = False,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
 
-    if srm_table_id is not MISSING:
-        params["id"] = srm_table_id
+    if table_id is not MISSING:
+        params["id"] = table_id
 
     if srm_query is not MISSING:
         params["srm_query"] = (
@@ -71,7 +71,7 @@ def get_multiple_tables(
     | basemodels.srm.SRMQuery
     | Sequence[str | basemodels.srm.SRMQuery]
     | MissingType = MISSING,
-    srm_table_id: str | UUID | Sequence[str | UUID] | MissingType = MISSING,
+    table_id: str | UUID | Sequence[str | UUID] | MissingType = MISSING,
     subtable: SubTableType = None,
     complete: bool = False,
     one: bool = False,
@@ -86,7 +86,7 @@ def get_multiple_tables(
                 batch=batch,
                 lot=lot,
                 srm_query=srm_query,
-                srm_table_id=srm_table_id,
+                table_id=table_id,
                 subtable=subtable,
                 complete=complete,
                 one=one,
@@ -96,10 +96,10 @@ def get_multiple_tables(
     if subtable is not None:
         params.update(subtable=subtable)
 
-    if srm_table_id is not MISSING:
-        if isinstance(srm_table_id, str | UUID):
-            srm_table_id = [srm_table_id]
-        params["id"] = srm_table_id
+    if table_id is not MISSING:
+        if isinstance(table_id, str | UUID):
+            table_id = [table_id]
+        params["id"] = table_id
 
     if srm_query is not MISSING:
         if isinstance(srm_query, str | basemodels.srm.SRMQuery):
@@ -129,7 +129,7 @@ def download_excel_file(
     batch: str | MissingType | None = MISSING,
     lot: str | MissingType | None = MISSING,
     srm_query: str | basemodels.srm.SRMQuery | MissingType = MISSING,
-    srm_table_id: str | UUID | MissingType = MISSING,
+    table_id: str | UUID | MissingType = MISSING,
 ) -> Response:
     if client is None:
         with _get_client() as client_:
@@ -140,7 +140,7 @@ def download_excel_file(
                 batch=batch,
                 lot=lot,
                 srm_query=srm_query,
-                srm_table_id=srm_table_id,
+                table_id=table_id,
             )
 
     params = _get_srm_params(
@@ -148,7 +148,7 @@ def download_excel_file(
         srm_number=srm_number,
         batch=batch,
         lot=lot,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     )
 
     response = client.get("/srms/files", params=params)
@@ -233,7 +233,7 @@ def delete_srm(
     batch: str | MissingType | None = MISSING,
     lot: str | MissingType | None = MISSING,
     srm_query: str | basemodels.srm.SRMQuery | MissingType = MISSING,
-    srm_table_id: str | UUID | MissingType = MISSING,
+    table_id: str | UUID | MissingType = MISSING,
 ) -> Response:
     if client is None:
         with _get_client() as client_:
@@ -243,7 +243,7 @@ def delete_srm(
                 batch=batch,
                 lot=lot,
                 srm_query=srm_query,
-                srm_table_id=srm_table_id,
+                table_id=table_id,
             )
 
     params = _get_srm_params(
@@ -251,7 +251,7 @@ def delete_srm(
         srm_number=srm_number,
         batch=batch,
         lot=lot,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     )
 
     return client.delete("/srms", params=params)

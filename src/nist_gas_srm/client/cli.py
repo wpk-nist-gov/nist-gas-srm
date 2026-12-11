@@ -212,7 +212,7 @@ SRM_QUERY_MULT_OPTION = Annotated[
         """,
     ),
 ]
-SRM_TABLE_ID_OPTION = Annotated[
+TABLE_ID_OPTION = Annotated[
     str | None,
     typer.Option(
         "--id",
@@ -221,7 +221,7 @@ SRM_TABLE_ID_OPTION = Annotated[
         """,
     ),
 ]
-SRM_TABLE_ID_MULT_OPTION = Annotated[
+TABLE_ID_MULT_OPTION = Annotated[
     list[str] | None,
     typer.Option(
         "--id",
@@ -263,7 +263,7 @@ def get_srm(
     batch: BATCH_OPTION = None,
     lot: LOT_OPTION = None,
     srm_query: SRM_QUERY_MULT_OPTION = None,
-    srm_table_id: SRM_TABLE_ID_MULT_OPTION = None,
+    table_id: TABLE_ID_MULT_OPTION = None,
     complete: COMPLETE_OPTION = False,
     subtable: SUBTABLE_OPTION = None,
     pretty: PRETTY_OPTION = False,
@@ -277,7 +277,7 @@ def get_srm(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
         complete=complete,
         subtable=subtable,
         url=url,
@@ -299,7 +299,7 @@ def get_excel(
     batch: BATCH_OPTION = None,
     lot: LOT_OPTION = None,
     srm_query: SRM_QUERY_OPTION = None,
-    srm_table_id: SRM_TABLE_ID_MULT_OPTION = None,
+    table_id: TABLE_ID_MULT_OPTION = None,
     subtable: SUBTABLE_OPTION = None,
     pretty: PRETTY_OPTION = False,  # ruff: ignore[unused-function-argument]
     verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-argument]
@@ -311,7 +311,7 @@ def get_excel(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
         subtable=subtable,
     )
 
