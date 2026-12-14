@@ -60,14 +60,19 @@ def get_session() -> Generator[Session]:
 
 
 SessionDepends = Annotated[Session, Depends(get_session)]
-SRMTableIDType = Annotated[
-    uuid.UUID | None, Query(title="SRM table ID", validation_alias="id")
-]
-SRMTableIDMultType = Annotated[
-    list[uuid.UUID] | None, Query(title="SRM table IDs", validation_alias="id")
-]
 SRMQueryType = Annotated[str | None, Query(title="General query")]
 SRMQueryMultType = Annotated[list[str] | None, Query(title="General query")]
+
+TableIDType = Annotated[
+    uuid.UUID | None, Query(title="SRM table ID", validation_alias="id")
+]
+TableIDMultType = Annotated[
+    list[uuid.UUID] | None, Query(title="SRM table IDs", validation_alias="id")
+]
+
+
+GenericTableIDType = Annotated[uuid.UUID | None, Query()]
+GenericTableIDMultType = Annotated[list[uuid.UUID] | None, Query()]
 
 
 def _raise_if_srms_exist(
@@ -120,7 +125,7 @@ def welcome() -> dict[str, str]:
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryType = None,
-#     srm_table_id: SRMTableIDType = None,
+#     table_id: TableIDType = None,
 # ) -> models.SRMTable:
 #     """Get list of srms"""
 
@@ -130,7 +135,7 @@ def welcome() -> dict[str, str]:
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #     )
 
 
@@ -173,7 +178,7 @@ def welcome() -> dict[str, str]:
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryMultType = None,
-#     srm_table_id: SRMTableIDMultType = None,
+#     table_id: TableIDMultType = None,
 #     one: bool = False,
 # ) -> Sequence[models.SRMTable]:
 #     """Get list of srms"""
@@ -185,7 +190,7 @@ def welcome() -> dict[str, str]:
 #             batch=batch,
 #             lot=lot,
 #             srm_query=srm_query,
-#             srm_table_id=srm_table_id,
+#             table_id=table_id,
 #             one=one,
 #         )
 #     except MultipleResultsFound as e:
@@ -209,7 +214,7 @@ def welcome() -> dict[str, str]:
 #         batch: str | None = None,
 #         lot: str | None = None,
 #         srm_query: SRMQueryMultType = None,
-#         srm_table_id: SRMTableIDMultType = None,
+#         table_id: TableIDMultType = None,
 #         complete: bool = False,
 #         one: bool = False,
 #     ) -> (
@@ -224,7 +229,7 @@ def welcome() -> dict[str, str]:
 #                 batch=batch,
 #                 lot=lot,
 #                 srm_query=srm_query,
-#                 srm_table_id=srm_table_id,
+#                 table_id=table_id,
 #                 one=one,
 #             )
 #             model = self._model_complete if complete else self._model
@@ -276,10 +281,10 @@ def welcome() -> dict[str, str]:
 #         basemodels.results.ResponseEnvelope[DataModelT]
 #         | basemodels.results.ResponseEnvelope[DataModelT2]
 #     ):
-#         srm_table_id: uuid.UUID | None = None
+#         table_id: uuid.UUID | None = None
 #         srm_query: str | None = None
 #         try:
-#             srm_table_id = uuid.UUID(srm_query_or_id)
+#             table_id = uuid.UUID(srm_query_or_id)
 #         except ValueError:
 #             srm_query = srm_query_or_id
 
@@ -287,7 +292,7 @@ def welcome() -> dict[str, str]:
 #             data_db = crud.get_srm(
 #                 session=session,
 #                 srm_query=srm_query,
-#                 srm_table_id=srm_table_id,
+#                 table_id=table_id,
 #             )
 #             model = self._model_complete if complete else self._model
 
@@ -322,7 +327,8 @@ def get_srms(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: SRMQueryMultType = None,
-    srm_table_id: SRMTableIDMultType = None,
+    table_id: TableIDMultType = None,
+    table_id_name: SubTableType = None,
     complete: bool = False,
     subtable: SubTableType = None,
     one: bool = False,
@@ -335,7 +341,8 @@ def get_srms(
             batch=batch,
             lot=lot,
             srm_query=srm_query,
-            srm_table_id=srm_table_id,
+            table_id=table_id,
+            table_id_name=table_id_name,
             one=one,
         )
         model = basemodels.srm.PUBLIC_TYPES_COMPLETE_SUBTABLE_MAPPING[
@@ -343,7 +350,7 @@ def get_srms(
         ]
 
         return basemodels.results.ResponseEnvelopeMult(
-            message="Hello there",
+            message="Success",
             data=[model.model_validate(d) for d in data_db],
         )
 
@@ -357,7 +364,7 @@ def delete_srm(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: SRMQueryType = None,
-    srm_table_id: SRMTableIDType = None,
+    table_id: TableIDType = None,
 ) -> basemodels.Message:
 
     srm = crud.get_srm(
@@ -366,7 +373,7 @@ def delete_srm(
         batch=batch,
         lot=lot,
         srm_query=srm_query,
-        srm_table_id=srm_table_id,
+        table_id=table_id,
     )
 
     crud.delete_srm(session=session, srm=srm)
@@ -381,7 +388,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryType = None,
-#     srm_table_id: SRMTableIDType = None,
+#     table_id: TableIDType = None,
 # ) -> models.RCertTable:
 #     """Get list of srms"""
 
@@ -391,7 +398,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #     )
 
 
@@ -403,7 +410,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryMultType = None,
-#     srm_table_id: SRMTableIDMultType = None,
+#     table_id: TableIDMultType = None,
 #     one: bool = False,
 # ) -> Sequence[models.RCertTable]:
 #     """Get list of srms"""
@@ -414,7 +421,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #         one=one,
 #     )
 
@@ -430,7 +437,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryType = None,
-#     srm_table_id: SRMTableIDType = None,
+#     table_id: TableIDType = None,
 # ) -> models.Measurements:
 #     """Get list of srms"""
 
@@ -440,7 +447,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #     )
 
 
@@ -455,7 +462,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryMultType = None,
-#     srm_table_id: SRMTableIDMultType = None,
+#     table_id: TableIDMultType = None,
 #     one: bool = False,
 # ) -> Sequence[models.Measurements]:
 #     """Get list of srms"""
@@ -466,7 +473,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #         one=one,
 #     )
 
@@ -486,7 +493,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryType = None,
-#     srm_table_id: SRMTableIDType = None,
+#     table_id: TableIDType = None,
 
 # ) -> models.StandardAnalysisTable:
 #     """Get list of srms"""
@@ -497,7 +504,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #     )
 
 
@@ -512,7 +519,7 @@ def delete_srm(
 #     batch: str | None = None,
 #     lot: str | None = None,
 #     srm_query: SRMQueryMultType = None,
-#     srm_table_id: SRMTableIDMultType = None,
+#     table_id: TableIDMultType = None,
 #     one: bool = False,
 # ) -> Sequence[models.StandardAnalysisTable]:
 #     """Get list of srms"""
@@ -523,7 +530,7 @@ def delete_srm(
 #         batch=batch,
 #         lot=lot,
 #         srm_query=srm_query,
-#         srm_table_id=srm_table_id,
+#         table_id=table_id,
 #         one=one,
 #     )
 
@@ -625,16 +632,24 @@ def create_srm_rcert_complete(
 async def create_upload_file(
     *,
     session: SessionDepends,
+    infer: bool = False,
     srm_query: Annotated[
         str, Form()
-    ] = '{"name": "string", "srm_number": 0, "batch": null, "lot": "string", "timestamp": null}',
+    ] = '{"description": "string", "units": "ppm", "srm_number": 0, "batch": null, "lot": "string", "version": null, timestamp": null}',
     file: Annotated[UploadFile, File()],
 ) -> Any:  # models.SRMTable:
 
     logger.info("srm_query %s %s", srm_query, type(srm_query))
 
+    # 2. Read the file contents into memory
+    contents = await file.read()
+
     try:
-        srmdata_create = basemodels.srm.SRMCreate.from_srm_query(srm_query)
+        if infer:
+            with excel.utils.as_excelfile(BytesIO(contents)) as excelfile:
+                srmdata_create = basemodels.srm.SRMCreate.from_excel(excelfile)
+        else:
+            srmdata_create = basemodels.srm.SRMCreate.from_srm_query(srm_query)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.errors()) from e
 
@@ -652,9 +667,6 @@ async def create_upload_file(
             status_code=400,
             detail="Invalid file type. Please upload an Excel file.",
         )
-
-    # 2. Read the file contents into memory
-    contents = await file.read()
 
     try:  # pylint: disable=too-many-try-statements
         # 3. Load the byte stream into a Pandas DataFrame
@@ -688,7 +700,7 @@ async def download_excel(
     batch: str | None = None,
     lot: str | None = None,
     srm_query: SRMQueryType = None,
-    srm_table_id: SRMTableIDType = None,
+    table_id: TableIDType = None,
 ) -> FileResponse:
 
     with catch_single_record_errors():
@@ -699,7 +711,7 @@ async def download_excel(
                 batch=batch,
                 lot=lot,
                 srm_query=srm_query,
-                srm_table_id=srm_table_id,
+                table_id=table_id,
             )
         )
 
@@ -707,7 +719,7 @@ async def download_excel(
     data = excel.interface.model_to_dict_of_dataframes(
         srmdata,
         drop_dbnames=[
-            "srm_table_id",
+            "table_id",
             "measurements_id",
             "standard_analysis_id",
             "rcert_id",
@@ -732,6 +744,8 @@ async def download_excel(
                 workbook,
                 model=basemodels.srm.SRMCompleteCreate,
             )
+
+            srmdata.meta_to_excel(workbook)
 
         workbook.save(file_path)
 
@@ -771,10 +785,10 @@ def get_srm_single(
     # fmt: on
 ):
 
-    srm_table_id: uuid.UUID | None = None
+    table_id: uuid.UUID | None = None
     srm_query: str | None = None
     try:
-        srm_table_id = uuid.UUID(srm_query_or_id)
+        table_id = uuid.UUID(srm_query_or_id)
     except ValueError:
         srm_query = srm_query_or_id
 
@@ -782,14 +796,14 @@ def get_srm_single(
         data_db = crud.get_srm(
             session=session,
             srm_query=srm_query,
-            srm_table_id=srm_table_id,
+            table_id=table_id,
         )
         model = basemodels.srm.PUBLIC_TYPES_COMPLETE_SUBTABLE_MAPPING[
             subtable, complete
         ]
 
         params: dict[str, Any] = {
-            "message": "Hello",
+            "message": "success",
             "data": model.model_validate(data_db),
         }
         return basemodels.results.ResponseEnvelope(**params)

@@ -24,10 +24,11 @@ if TYPE_CHECKING:
         (1, 1),
         (np.nan, None),
         (nan, None),
+        (1 + 1j, 1 + 1j),
     ],
 )
 def test_validate_nan_to_none(x: object, expected: object) -> None:
-    assert validate.validate_nan_to_none(x) == expected
+    assert validate.nan_to_none(x) == expected
 
 
 @pytest.mark.parametrize(
@@ -53,15 +54,24 @@ def test_validate_timestamp(x: str, expected: str) -> None:
         ("out", True),
         ("in", False),
         ("IN", False),
+        ("", False),
+        ("   ", False),
         (True, True),
         (False, False),
         (None, False),
         (nan, False),
         (np.nan, False),
+        ("hello", pytest.raises(ValueError, match=r"Bad string value.*")),
+        (1 + 1j, 1 + 1j),
+        (1.0, 1.0),
     ],
 )
-def test_validate_test_out(x: object, expected: object) -> None:
-    assert validate.validate_test_out(x) == expected
+def test_validate_test_out(x: object, expected: Any) -> None:
+    if not isinstance(expected, pytest.RaisesExc):
+        expected = nullcontext(expected)
+
+    with expected as out:  # pyright: ignore[reportUnknownVariableType]
+        assert validate.test_out(x) == out
 
 
 @pytest.mark.parametrize(
@@ -89,7 +99,7 @@ def test_validate_test_out(x: object, expected: object) -> None:
 )
 def test_validate_no_null(x: Any, expected: Any) -> None:
     with expected as e:
-        np.testing.assert_allclose(validate.validate_no_null(x), e)
+        np.testing.assert_allclose(validate.no_null(x), e)
 
 
 @pytest.mark.parametrize(
@@ -105,4 +115,16 @@ def test_validate_no_null(x: Any, expected: Any) -> None:
     ],
 )
 def test_validate_like_string(query: str, is_like: bool, expected: str) -> None:
-    assert validate.validate_like_string(query) == (is_like, expected)
+    assert validate.like_string(query) == (is_like, expected)
+
+
+@pytest.mark.parametrize(
+    ("s", "expected"),
+    [
+        ("hello", "hello"),
+        (1, "1"),
+        (1.0, "1"),
+    ],
+)
+def test_validate_possible_int_to_str(s: Any, expected: str) -> None:
+    assert validate.possible_int_to_str(s) == expected

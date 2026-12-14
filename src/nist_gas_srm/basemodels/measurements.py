@@ -1,15 +1,20 @@
 # ruff:file-ignore[commented-out-code]
 
+import logging
 import uuid
+import warnings
 from typing import (
     Annotated,
+    Any,
+    Self,
     TypeAlias,
     cast,
 )
 
+import numpy as np
 import pandas as pd
 from openpyxl import Workbook
-from pydantic import BeforeValidator
+from pydantic import BeforeValidator, model_validator
 from sqlmodel import (
     Field,
     SQLModel,
@@ -17,13 +22,9 @@ from sqlmodel import (
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
 from nist_gas_srm import excel
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.validate import (
-    validate_nan_to_none,
-)
-from nist_gas_srm.excel.utils import (
-    simple_write_to_excel,
-)
+from nist_gas_srm.core.utils import maybe_get_path, parse_nist_serial_number
 
 from .keys import (
     IDPrimaryKeyPublic,
@@ -33,6 +34,8 @@ from .keys import (
 from .utils import (
     to_pascal,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # * Keys
@@ -72,15 +75,77 @@ class MeasurementsUpdate(SRMForeignKeyUpdate):
 class SampleIDAndNumber(SQLModel):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(index=True, validation_alias="SampleID")
-    number: int = Field(validation_alias="SampleNo")
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="SampleID"
+    )
 
 
 class SampleIDAndNumberUpdate(SQLModel):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str | None = None
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
     number: int | None = None
+
+    @model_validator(mode="after")
+    def verify_sample_number_one(self) -> Self:
+        if self.serial is None or self.number is None:
+            return self
+
+        if int(parse_nist_serial_number(self.serial)["sample"]) != self.number:
+            msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
+            logger.warning(msg)
+            warnings.warn(msg, stacklevel=2)
+        return self
+
+
+class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterface):  # pylint: disable=abstract-method  # to be overridden below
+    number: Annotated[int | None, Field(validation_alias="SampleNo", exclude=True)] = (
+        None
+    )
+
+    @model_validator(mode="after")
+    def verify_sample_number_two(self) -> Self:
+        if self.number is None:
+            return self
+
+        serial = cast("str", getattr(self, "serial"))  # ruff: ignore[get-attr-with-constant]
+        if (number := int(parse_nist_serial_number(serial)["sample"])) != self.number:
+            msg = f"{type(self).__name__}: serial number {serial} inconsistent with sample number {self.number}"
+            logger.warning(msg)
+            warnings.warn(msg, stacklevel=2)
+            self.number = number
+            # raise ValueError(msg)
+        return self
+
+    @override
+    @classmethod
+    def dicts_to_dataframe(
+        cls,
+        data: list[dict[str, Any]],
+        drop_colnames: list[str] | None = None,
+        drop_dbnames: list[str] | None = None,
+    ) -> pd.DataFrame | None:
+        out = super().dicts_to_dataframe(
+            data=data, drop_colnames=drop_colnames, drop_dbnames=drop_dbnames
+        )
+        if out is None:
+            return out
+
+        # add in sample number column
+        col_id = out.columns.get_loc("SampleID")
+        if not isinstance(col_id, int):
+            msg = "Could not determine `SampleID` column"
+            raise TypeError(msg)
+
+        out.insert(
+            col_id + 1,
+            "SampleNo",
+            [
+                int(parse_nist_serial_number(value)["sample"])
+                for value in out["SampleID"]
+            ],
+        )
+        return out
 
 
 # ** Ratio Data
@@ -104,7 +169,8 @@ class MeasurementsRatiosPublic(MeasurementsRatiosBase, IDPrimaryKeyPublic):
 
 
 class MeasurementsRatiosCreate(
-    MeasurementsRatiosBase, excel.interface.SQLDataFrameInterface
+    MeasurementsRatiosBase,
+    SampleIDAndNumberSQLDataFrameInterface,
 ):
     dataframe_name = "ratios"
     sheet_name = excel.interface.SheetNames.ratio
@@ -150,7 +216,8 @@ class MeasurementsVendorsPublic(MeasurementsVendorsBase, IDPrimaryKeyPublic):
 
 
 class MeasurementsVendorsCreate(
-    MeasurementsVendorsBase, excel.interface.SQLDataFrameInterface
+    MeasurementsVendorsBase,
+    SampleIDAndNumberSQLDataFrameInterface,
 ):
     dataframe_name = "vendors"
     sheet_name = excel.interface.SheetNames.vendor
@@ -158,7 +225,24 @@ class MeasurementsVendorsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
-        return cls._get_optional_frame(excelfile, usecols="A:D")
+        if (out := cls._get_optional_frame(excelfile, usecols="A:D")) is None:
+            return out
+
+        # check if `SampleID` and `SampleNo` are swapped
+        if out["SampleID"].dtype == np.dtype(int) and pd.api.types.is_string_dtype(
+            out["SampleNo"]
+        ):
+            logger.warning(
+                "%s: Swapping Vendor integer SampleID with string SampleNo",
+                maybe_get_path(excelfile),
+            )
+            sample_id = out["SampleNo"]
+            sample_no = out["SampleID"]
+
+            out["SampleID"] = sample_id
+            out["SampleNo"] = sample_no
+
+        return out
 
 
 class MeasurementsVendorsUpdate(SampleIDAndNumberUpdate, _MeasurementsForeignKeyUpdate):
@@ -238,7 +322,7 @@ class MeasurementsStandardsCreate(
 
         worksheet = workbook[sheet_name]
 
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             regression_table,
             worksheet=worksheet,
             start=(13, "B"),
@@ -248,7 +332,7 @@ class MeasurementsStandardsCreate(
 
         # anova
         anova_table = cast("pd.DataFrame", anova_lm(res, typ=1))
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             anova_table,
             worksheet=worksheet,
             start=(21, "B"),
@@ -265,7 +349,7 @@ class MeasurementsStandardsCreate(
         })
 
         coefficients_table[["Lower", "Upper"]] = res.conf_int(alpha)
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             coefficients_table,
             worksheet=worksheet,
             start=(26, "B"),
@@ -279,7 +363,7 @@ class MeasurementsStandardsCreate(
             "Predicted Y": res.fittedvalues,
             "Residuals": res.resid,
         })
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             residuals_table,
             worksheet=worksheet,
             start=(34, "A"),
@@ -327,7 +411,7 @@ class MeasurementsPastLotStandardsCreate(
         return cls._get_frame(
             excelfile,
             strip_trailing_numbers=True,
-            usecols="A:F",
+            usecols="A:D",
             skiprows=1,
         )
 
@@ -335,9 +419,9 @@ class MeasurementsPastLotStandardsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, 1),
             fill_from=(3, 1),
             header=False,
@@ -390,9 +474,9 @@ class MeasurementsAdditionalLotStandardsCreate(
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, "H"),
             fill_from=(3, "H"),
             header=False,
@@ -415,9 +499,9 @@ class MeasurementsRatioAnalysisRandomEffectsBase(MeasurementsForeignKey):
     )
 
     groups: str
-    name: Annotated[str | None, BeforeValidator(validate_nan_to_none)]
+    name: Annotated[str | None, BeforeValidator(validate.nan_to_none)]
     stddev: float = Field(validation_alias="Std Dev")
-    count: Annotated[int | None, BeforeValidator(validate_nan_to_none)] = Field(
+    count: Annotated[int | None, BeforeValidator(validate.nan_to_none)] = Field(
         alias="No"
     )
 
@@ -440,8 +524,10 @@ class MeasurementsRatioAnalysisRandomEffectsCreate(
         return cls._get_optional_frame(
             excelfile,
             usecols="X:Y,AA,AC",
-            skiprows=1,
+            skiprows=2,
             strip_trailing_numbers=True,
+            header=None,
+            names=["Groups", "Name", "Std Dev", "No"],
         )
 
     @override
@@ -451,9 +537,9 @@ class MeasurementsRatioAnalysisRandomEffectsCreate(
         if obj.empty:
             return
         start_row = 3
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(start_row, "X"),
             fill_from=None,
             header=False,
@@ -481,11 +567,10 @@ class MeasurementsRatioAnalysisRandomEffectsUpdate(_MeasurementsForeignKeyUpdate
 
 class MeasurementsRatioAnalysisFixedEffectsBase(MeasurementsForeignKey):
     model_config = SQLModelConfig(
-        alias_generator=to_pascal,
         populate_by_name=True,
     )
 
-    estimate: float
+    estimate: float = Field(validation_alias="Estimate")
     stderr: float = Field(validation_alias="Std Error")
     t_value: float = Field(validation_alias="t value")
 
@@ -508,17 +593,19 @@ class MeasurementsRatioAnalysisFixedEffectsCreate(
         return cls._get_optional_frame(
             excelfile,
             usecols="AD:AF",
-            skiprows=1,
+            skiprows=2,
             strip_trailing_numbers=True,
+            header=None,
+            names=["Estimate", "Std Error", "t value"],
         )
 
     @override
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        simple_write_to_excel(
+        excel.utils.simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(3, "AD"),
             fill_from=None,
             header=False,

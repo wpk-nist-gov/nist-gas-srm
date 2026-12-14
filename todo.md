@@ -17,7 +17,7 @@
 
 ## Authentication
 
-- [ ] Okta authentication
+- [ ] Okta authentication qq
 
 ## Style
 
@@ -38,11 +38,30 @@
 
 ## Right now
 
-- [ ] Get data
-- [ ] Testing
-- [ ] Plotting
+- [x] Get data
+- [x] Testing (in progress)
+- [ ] Plotting (discussed. Get API to brandon)
 - [ ] ROA
-- [ ] Connect to SRM
+- [x] Connect to SRM (Talking with Angela)
 
 - [ ] Talk to angela about connecting to SRM database/web-api
-- [ ]
+- [x] What to do with multiple versions...
+
+## New to do
+
+- [ ] Cylinder ID = Vendor
+- [ ] Serial number = NIST specific
+- [x] Add Cylinder ID and serial number.
+- [x] check sample ID vs sample Number
+
+- [x] Talk to Jared about gas cylinder inventory database. (Add Dinis onto
+      invite).
+
+- [ ] get "working" code in Brandon and Angela hands. Meet with angela next
+      thursday.
+
+## coding todo
+
+- [x] rename `RCertification.Cylinder_Results.name` to `serial`
+- [x] Validate above serial number
+- [x] Add `serial, cylinder_number` table (already there in Vendor data)

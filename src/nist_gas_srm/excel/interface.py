@@ -2,9 +2,8 @@
 # ruff:file-ignore[assert]
 
 import contextlib
-import re
 from collections.abc import Callable, Hashable, Sequence
-from enum import StrEnum
+from enum import Enum
 from functools import cache
 from operator import methodcaller
 from types import UnionType
@@ -12,6 +11,7 @@ from typing import Any, ClassVar, Self, cast, get_args, get_origin
 
 import pandas as pd
 from openpyxl.workbook.workbook import Workbook
+from pydantic import AliasChoices
 from sqlmodel import SQLModel
 
 from .utils import (
@@ -20,20 +20,18 @@ from .utils import (
     optional_dataframe_func_wrapper,
     simple_write_to_excel,
     strip_trailing_numbers as func_strip_trailing_numbers,
+    validate_sheet_name,
 )
 
-RCERT_PATTERN = re.compile(r"^rcert\.")
-STANDARD_ANALYSIS_PATTERN = re.compile(r"^standard_analysis\.")
 
-
-class SheetNames(StrEnum):
+class SheetNames(Enum):
     ratio = "Ratio Data"
     vendor = "Vendor Data"
     standards = "Standards Data"
     lot_standards = "Past LS"
     ratio_analysis = "Ratio Analysis"
     standard_analysis = "Std Analysis"
-    rcert = "RCertification"
+    rcert = ("RCertification", "R Certification")
 
 
 class SQLDataFrameInterface(SQLModel):
@@ -47,6 +45,9 @@ class SQLDataFrameInterface(SQLModel):
         for name, field in cls.model_fields.items():
             if (alias := field.validation_alias) is None:
                 alias = name
+
+            if isinstance(alias, AliasChoices):
+                alias = alias.choices[0]
 
             if alias in out:
                 msg = f"repeated column name {alias}"
@@ -63,13 +64,19 @@ class SQLDataFrameInterface(SQLModel):
         return {v: k for k, v in cls.colnames_to_dbnames().items()}
 
     @classmethod
+    def validated_sheet_name(cls, excelfile: pd.ExcelFile | None = None) -> str:
+        return validate_sheet_name(cls.sheet_name.value, excelfile)
+
+    @classmethod
     def _get_frame(
         cls,
         excelfile: pd.ExcelFile,
         strip_trailing_numbers: bool = False,
         **kwargs: Any,
     ) -> pd.DataFrame:
-        out = get_frame(excelfile, sheet_name=cls.sheet_name.value, **kwargs)
+        out = get_frame(
+            excelfile, sheet_name=cls.validated_sheet_name(excelfile), **kwargs
+        )
         if strip_trailing_numbers:
             return out.rename(columns=func_strip_trailing_numbers)
         return out
@@ -82,7 +89,7 @@ class SQLDataFrameInterface(SQLModel):
         **kwargs: Any,
     ) -> pd.DataFrame:
         out = get_frame_with_len_check(
-            excelfile, sheet_name=cls.sheet_name.value, **kwargs
+            excelfile, sheet_name=cls.validated_sheet_name(excelfile), **kwargs
         )
         if strip_trailing_numbers:
             return out.rename(columns=func_strip_trailing_numbers)
@@ -96,7 +103,10 @@ class SQLDataFrameInterface(SQLModel):
         **kwargs: Any,
     ) -> pd.DataFrame | None:
         out = optional_dataframe_func_wrapper(
-            get_frame, excelfile, sheet_name=cls.sheet_name.value, **kwargs
+            get_frame,
+            excelfile,
+            sheet_name=cls.validated_sheet_name(excelfile),
+            **kwargs,
         )
         if out is not None and strip_trailing_numbers:
             out = out.rename(columns=func_strip_trailing_numbers)
@@ -109,7 +119,7 @@ class SQLDataFrameInterface(SQLModel):
         return optional_dataframe_func_wrapper(
             get_frame_with_len_check,
             excelfile,
-            sheet_name=cls.sheet_name.value,
+            sheet_name=cls.validated_sheet_name(excelfile),
             **kwargs,
         )
 
@@ -120,7 +130,7 @@ class SQLDataFrameInterface(SQLModel):
     @classmethod
     def dataframe_to_excel(cls, obj: pd.DataFrame, workbook: Workbook) -> None:
         """Simplest case"""
-        worksheet = workbook[cls.sheet_name]
+        worksheet = workbook[cls.validated_sheet_name()]
         return simple_write_to_excel(obj, worksheet=worksheet)
 
     @classmethod

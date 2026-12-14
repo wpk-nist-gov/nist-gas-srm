@@ -3,13 +3,18 @@
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from functools import partial
 from typing import (
+    TYPE_CHECKING,
     Annotated,
     Any,
+    ClassVar,
     Self,
     TypeAlias,
+    cast,
 )
 
+from openpyxl import Workbook
 from pydantic import BeforeValidator
 from sqlalchemy import Column, DateTime
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -26,12 +31,14 @@ from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 import nist_gas_srm.basemodels.measurements as measurements
 import nist_gas_srm.basemodels.rcert as rcert
 import nist_gas_srm.basemodels.standard_analysis as stdanal
+from nist_gas_srm import excel
+from nist_gas_srm.core import validate
 from nist_gas_srm.core.missing import MISSING
 from nist_gas_srm.core.typing import SubTableType
-from nist_gas_srm.core.utils import JSON_PATTERN, SRM_PATTERN
-from nist_gas_srm.core.validate import (
-    validate_like_string,
-    validate_timestamp,
+from nist_gas_srm.core.utils import (
+    JSON_PATTERN,
+    SRM_PATTERN,
+    infer_lot_from_nist_serial_number,
 )
 
 from .keys import IDPrimaryKeyPublic
@@ -40,6 +47,13 @@ from .utils import (
     OptionalLowerString,
     srm_params_to_srm_query,
 )
+
+if TYPE_CHECKING:
+    from io import BytesIO
+    from pathlib import Path
+
+    import pandas as pd
+    from openpyxl.cell.cell import Cell
 
 
 class Message(SQLModel):
@@ -50,11 +64,11 @@ class Message(SQLModel):
 
 class FromSRMQuery(SQLModel):
     @classmethod
-    def from_srm_query(cls, srm_query: str | Self) -> Self:
+    def from_srm_query(cls, srm_query: str | Self, **kwargs: Any) -> Self:
         """
         Match patterns like:
 
-        "{srm_number}{batch}-{lot}" with batch/lot optional
+        "{srm_number}{batch}?-{lot}" with batch/lot optional
 
         or
 
@@ -66,13 +80,17 @@ class FromSRMQuery(SQLModel):
             return srm_query
 
         if JSON_PATTERN.match(srm_query) is not None:
-            return cls.model_validate_json(srm_query)
+            out = cls.model_validate_json(srm_query)
+            if kwargs:
+                return cls.model_validate(out, update=kwargs)
+            return out
 
         if (m := SRM_PATTERN.match(srm_query)) is not None:
-            return cls.model_validate({
-                k: v for k, v in m.groupdict().items() if v is not None
-            })
-        return cls()
+            return cls.model_validate(
+                {k: v for k, v in m.groupdict().items() if v is not None},
+                update=kwargs,
+            )
+        return cls.model_validate(kwargs)
 
     @classmethod
     def validate_srm_query_maybe_like(
@@ -85,7 +103,7 @@ class FromSRMQuery(SQLModel):
         if JSON_PATTERN.match(srm_query) is not None:
             return False, cls.model_validate_json(srm_query)
 
-        return validate_like_string(srm_query)
+        return validate.like_string(srm_query)
 
     @classmethod
     def from_srm_queries(cls, srm_queries: Iterable[str | Self]) -> list[Self]:
@@ -108,24 +126,37 @@ class SRMBase(SQLModel):
     """Metadata base class"""
 
     __table_args__ = (
-        UniqueConstraint("srm_number", "batch", "lot", name="unique_user_product"),
+        UniqueConstraint(
+            "srm_number",
+            "batch",
+            "lot",
+            "version",
+            "analyte",
+            "diluent",
+            name="unique_user_product",
+        ),
     )
 
-    model_config = SQLModelConfig(ignored_types=(hybrid_property,))
-
-    description: str | None = Field(
-        sa_column=Column("description", VARCHAR), default=None
+    model_config = SQLModelConfig(
+        ignored_types=(hybrid_property,), revalidate_instances="never"
     )
+
+    nominal: str | None = Field(sa_column=Column("nominal", VARCHAR), default=None)
     units: str = "ppm"
 
     srm_number: int = Field(index=True)
     batch: OptionalLowerString = None
     lot: LowerString
-    revision: str | None = None
+    version: str | None = None
+    analyte: str | None = None
+    diluent: str | None = None
 
-    timestamp: Annotated[datetime, BeforeValidator(validate_timestamp)] = Field(
-        sa_column=Column(DateTime(timezone=True), nullable=False),
-        default_factory=lambda: datetime.now(UTC),
+    source: str | None = None
+    timestamp: Annotated[datetime, BeforeValidator(validate.validate_timestamp)] = (
+        Field(
+            sa_column=Column(DateTime(timezone=True), nullable=False),
+            default_factory=lambda: datetime.now(UTC),
+        )
     )
 
     @hybrid_property
@@ -151,7 +182,60 @@ class SRMPublic(SRMBase, IDPrimaryKeyPublic):
 
 
 class SRMCreate(SRMBase, FromSRMQuery):
-    pass
+    sheet_name: ClassVar[excel.interface.SheetNames] = excel.interface.SheetNames.ratio
+
+    # NOTE row and column are base 1, NOT base 0
+    row_column_mapping: ClassVar[dict[str, tuple[int, int]]] = {
+        "srm_query": (21, 11),
+        "nominal": (22, 11),
+        "units": (23, 11),
+    }
+
+    @classmethod
+    def from_excel(
+        cls, excelfile_or_path: "Path | BytesIO | pd.ExcelFile", **kwargs: Any
+    ) -> Self:
+        with excel.utils.as_excelfile(excelfile_or_path) as excelfile:
+            get_value = partial(
+                excel.utils.get_value_from_worksheet,
+                xls=excelfile,
+                sheet_name=excel.utils.validate_sheet_name(
+                    cls.sheet_name.value, excelfile
+                ),
+            )
+
+            data = {
+                k: validate.possible_int_to_str(get_value(rowx=rowx - 1, colx=colx - 1))
+                for k, (rowx, colx) in cls.row_column_mapping.items()
+            }
+
+            if (lot_template := get_value(rowx=2 - 1, colx=1 - 1)) is None:
+                msg = "No samples to infer lot from"
+                raise ValueError(msg)
+
+        srm_query = data.pop("srm_query")
+
+        data["lot"] = infer_lot_from_nist_serial_number(lot_template)
+
+        data.update(kwargs)
+        return cls.from_srm_query(srm_query, **data)
+
+    def meta_to_excel(self, workbook: Workbook) -> None:
+        """Write metadata to excel object"""
+        data = {
+            "srm_query": f"SRM {self.srm_number}{self.batch or ''}",
+            "nominal": self.nominal or "",
+            "units": self.units or "",
+        }
+
+        worksheet = workbook[
+            excel.utils.validate_sheet_name(self.sheet_name.value, None)
+        ]
+
+        for key, (rowx, colx) in self.row_column_mapping.items():
+            if key in data:
+                target_cell = cast("Cell", worksheet.cell(row=rowx, column=colx))
+                target_cell.value = data[key]
 
 
 class SRMUpdate(SQLModel):
@@ -163,12 +247,16 @@ class SRMQuery(FromSRMQuery):
     srm_number: int | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
+    version: str | None = None
+    analyte: str | None = None
+    diluent: str | None = None
 
 
 class SRMQueryFuzzy(SQLModel):
     srm_number: int | str | None = None
     batch: OptionalLowerString = None
     lot: OptionalLowerString = None
+    version: OptionalLowerString = None
 
 
 # * Public combinations

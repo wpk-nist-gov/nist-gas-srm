@@ -34,7 +34,7 @@ def add_srm(
     # do this to circumvent issues covered
     # here: https://github.com/fastapi/sqlmodel/issues/453
     srm_metadata = basemodels.srm.SRMCreate(
-        description=path.name,
+        source=path.name,
         **parse_excel_filename_to_metadata(path.name),
     )
 

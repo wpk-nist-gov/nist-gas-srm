@@ -13,10 +13,9 @@ from sqlmodel import (
 )
 from sqlmodel._compat import SQLModelConfig  # ruff:ignore[import-private-name]
 
+from nist_gas_srm.core import validate
+from nist_gas_srm.core.compat import SQLAliasChoices
 from nist_gas_srm.core.typing_compat import override
-from nist_gas_srm.core.validate import (
-    validate_nan_to_none,
-)
 from nist_gas_srm.excel.interface import SheetNames, SQLDataFrameInterface
 from nist_gas_srm.excel.utils import (
     get_value_from_worksheet,
@@ -81,8 +80,9 @@ class RCertSRMValuesBase(RCertForeignKey):
     value: float = Field(validation_alias="SRM Value")
     uncert: float = Field(validation_alias="SRM uncertainty")
     uncert_ci95: float = Field(validation_alias="SRM 95 % C.L.")
-    uhistorical: Annotated[float | None, BeforeValidator(validate_nan_to_none)] = Field(
-        validation_alias="uHistorical"
+    uhistorical: Annotated[float | None, BeforeValidator(validate.nan_to_none)] = Field(
+        # TODO(wpk): total hack for now.  Just map Degrees of Freedom to uHistorical
+        validation_alias=SQLAliasChoices("uHistorical", "Degrees of Freedom"),
     )
 
     ls_value: float = Field(validation_alias="LS Value")
@@ -119,6 +119,7 @@ class RCertSRMValuesCreate(RCertSRMValuesBase, SQLDataFrameInterface):
             "pd.DataFrame",
             pd.pivot(df.assign(dummy=0).set_index("dummy"), columns="name")["value"],
         )
+
         return new.rename_axis(columns=None, index=None)
 
     @override
@@ -131,7 +132,7 @@ class RCertSRMValuesCreate(RCertSRMValuesBase, SQLDataFrameInterface):
         df = obj[keys].T.reset_index()
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "A"),
             fill_from=(48, "A"),
             header=False,
@@ -143,7 +144,7 @@ class RCertSRMValuesUpdate(_RCertForeignKeyUpdate):
     value: float | None = None
     uncert: float | None = None
     uncert_ci95: float | None = None
-    uhistorical: Annotated[float | None, BeforeValidator(validate_nan_to_none)] = None
+    uhistorical: Annotated[float | None, BeforeValidator(validate.nan_to_none)] = None
 
     ls_value: float | None = None
     ls_uncert: float | None = None
@@ -155,8 +156,8 @@ class RCertHistoricalValuesBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
     value: float = Field(validation_alias="Value")
-    uncert: float = Field(validation_alias="u(Value)")
-    uncert_ci95: float = Field(validation_alias="U95(Value)")
+    uncert: float = Field(validation_alias=SQLAliasChoices("u(Value)", "u"))
+    uncert_ci95: float = Field(validation_alias=SQLAliasChoices("U95(Value)", "U95"))
 
 
 class RCertHistoricalValuesPublic(RCertHistoricalValuesBase, IDPrimaryKeyPublic):
@@ -203,7 +204,7 @@ class RCertHistoricalValuesCreate(RCertHistoricalValuesBase, SQLDataFrameInterfa
         df = obj[keys].T.reset_index()
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(80, "G"),
             fill_from=(79, "G"),
             header=False,
@@ -263,7 +264,7 @@ class RCertStandardsValuesCreate(RCertStandardsValuesBase, SQLDataFrameInterface
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(60, "A"),
             fill_from=(60, "B"),
             header=False,
@@ -278,10 +279,15 @@ class RCertStandardsValuesUpdate(_RCertForeignKeyUpdate):
 
 
 # ** Additional lot standards
+_ADDITIONAL_LOT_STANDARDS_ALIASES = ["Additional LSs", "Additional Lot Standards"]
+
+
 class RCertAdditionalLotStandardsBase(RCertForeignKey):
     model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(validation_alias="Additional LSs")
+    name: str = Field(
+        validation_alias=SQLAliasChoices(*_ADDITIONAL_LOT_STANDARDS_ALIASES)
+    )
     number: int = Field(validation_alias="LS #")
 
     value: float = Field(validation_alias="Value")
@@ -304,6 +310,17 @@ class RCertAdditionalLotStandardsCreate(
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
+
+        # Check if have correct table.
+        # Older versions of R script do not create the AdditionalLotStandards table
+        if (
+            get_value_from_worksheet(
+                excelfile, cls.validated_sheet_name(excelfile), rowx=71, colx="A"
+            )
+            not in _ADDITIONAL_LOT_STANDARDS_ALIASES
+        ):
+            return None
+
         return cls._get_optional_frame(
             excelfile, usecols="A:E", skiprows=skipper(lower=71, upper=75)
         )
@@ -314,7 +331,7 @@ class RCertAdditionalLotStandardsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(73, "A"),
             fill_from=(73, "B"),
             header=False,
@@ -331,11 +348,13 @@ class RCertAdditionalLotStandardsUpdate(_RCertForeignKeyUpdate):
 
 # ** Cylinder results
 class RCertCylinderResultsBase(RCertForeignKey):
-    model_config = SQLModelConfig(alias_generator=to_pascal, populate_by_name=True)
+    model_config = SQLModelConfig(populate_by_name=True)
 
-    name: str = Field(validation_alias="Sample")
-    value: float
-    uncert: float
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="Sample"
+    )
+    value: float = Field(validation_alias="Value")
+    uncert: float = Field(validation_alias=SQLAliasChoices("Uncert", "uncertainty"))
     uncert_ci95: float = Field(validation_alias="95% CI")
 
 
@@ -363,7 +382,7 @@ class RCertCylinderResultsCreate(RCertCylinderResultsBase, SQLDataFrameInterface
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "M"),
             fill_from=(47, "M"),
             header=False,
@@ -372,7 +391,7 @@ class RCertCylinderResultsCreate(RCertCylinderResultsBase, SQLDataFrameInterface
 
 
 class RCertCylinderResultsUpdate(_RCertForeignKeyUpdate):
-    name: str | None = None
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
     value: float | None = None
     uncert: float | None = None
     uncert_ci95: float | None = None
@@ -401,7 +420,9 @@ class RCertHistoricalCylinderResultsCreate(
 
         # check for historical values table
         if (
-            get_value_from_worksheet(excelfile, cls.sheet_name, rowx=46, colx="W")
+            get_value_from_worksheet(
+                excelfile, cls.validated_sheet_name(excelfile), rowx=46, colx="W"
+            )
             != "Sample"
         ):
             return None
@@ -419,7 +440,7 @@ class RCertHistoricalCylinderResultsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "W"),
             fill_from=(47, "W"),
             header=False,
@@ -472,7 +493,7 @@ class RCertAnalysisFunctionCoefficientsCreate(
         """Simplest case"""
         simple_write_to_excel(
             obj.drop("order", axis=1),
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(48, "G"),
             fill_from=(48, "G"),
             header=False,
@@ -537,7 +558,7 @@ class RCertCorrelationCoefficientsCreate(
         df = pd.pivot(obj, index="order", columns="order_other")
         simple_write_to_excel(
             df,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(54, "G"),
             fill_from=(54, "G"),
             header=False,
@@ -556,7 +577,10 @@ class RCertOutliersBase(RCertForeignKey):
         alias_generator=to_pascal,
         populate_by_name=True,
     )
-    name: str = Field(validation_alias="SampleID")
+
+    serial: Annotated[str, BeforeValidator(validate.nist_serial)] = Field(
+        index=True, validation_alias="SampleID"
+    )
     ratio: float
     # TODO(wpk): make this a bool with where test == "OUT"
     test_out: TestOutAnn
@@ -574,10 +598,30 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
     @override
     @classmethod
     def excel_to_dataframe(cls, excelfile: pd.ExcelFile) -> pd.DataFrame | None:
+
+        # Start position depends on r code version
+        def _find_start_row() -> tuple[int, int] | None:
+            for row, col in ((78, 0), (71, 0), (71, 1)):
+                if (
+                    get_value_from_worksheet(
+                        excelfile,
+                        cls.validated_sheet_name(excelfile),
+                        rowx=row,
+                        colx=col,
+                    )
+                    == "SampleID"
+                ):
+                    return row, col
+            return None
+
+        if (start_row_col := _find_start_row()) is None:
+            return None
+        start_row, start_col = start_row_col
+
         return cls._get_optional_frame(
             excelfile,
-            usecols="A:D",
-            skiprows=78,
+            usecols=list(range(start_col, start_col + 4)),
+            skiprows=start_row,
         )
 
     @override
@@ -586,7 +630,7 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
         """Simplest case"""
         simple_write_to_excel(
             obj,
-            worksheet=workbook[cls.sheet_name],
+            worksheet=workbook[cls.validated_sheet_name()],
             start=(80, "A"),
             fill_from=(80, "A"),
             header=False,
@@ -594,10 +638,10 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
 
 
 class RCertOutliersUpdate(_RCertForeignKeyUpdate):
-    name: str | None = Field(validation_alias="Test", default=None)
+    serial: Annotated[str | None, BeforeValidator(validate.nist_serial)] = None
+    ratio: float | None = None
     # TODO(wpk): make this a bool with where test == "OUT"
     test_out: TestOutOptionalAnn = None
-    ratio: float | None = None
     value: float | None = None
 
 

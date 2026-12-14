@@ -34,6 +34,8 @@ TABLEGROUP_DBNAMES_TABLENAMES_MAPPING = {
         "rcert.analysis_function_coefficients": "Analysis function coefficients",
         "rcert.correlation_coefficients": "Correlation coefficients",
         "rcert.outliers": "RCertOutliers",
+        "rcert.historical_values": "Historical values",
+        "rcert.historical_cylinder_results": "Historical cylinder results",
     },
 }
 

@@ -136,3 +136,5 @@ tuna-loadtime.log
 .DS_Store
 *.bak
 /examples/*.xls*
+/data/*
+!/data/parameters.xlsx

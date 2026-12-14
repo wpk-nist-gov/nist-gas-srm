@@ -6,9 +6,6 @@ from typing import TYPE_CHECKING, cast
 from sqlmodel import (
     Relationship,
 )
-from sqlmodel._compat import (  # ruff: ignore[import-private-name]
-    SQLModelConfig,
-)
 
 from nist_gas_srm import basemodels
 from nist_gas_srm.basemodels.keys import IDPrimaryKey
@@ -31,8 +28,6 @@ class SRMTable(basemodels.srm.SRMBase, IDPrimaryKey, FixMixin, table=True):
     """Metadata table"""
 
     __tablename__ = cast("declared_attr[str]", "srm_table")
-
-    model_config = SQLModelConfig(str_to_lower=True)
 
     measurements: Measurements = Relationship(
         back_populates="srm_table", cascade_delete=True

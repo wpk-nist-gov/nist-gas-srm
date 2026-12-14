@@ -12,7 +12,7 @@ from openpyxl.utils.dataframe import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Container, Generator, Sequence
+    from collections.abc import Callable, Container, Generator, Iterable, Sequence
     from io import BytesIO
     from pathlib import Path
     from typing import Any
@@ -55,36 +55,63 @@ def maybe_dropna(df: pd.DataFrame | None, **kwargs: Any) -> pd.DataFrame | None:
 def get_frame(
     io: Any,
     sheet_name: str,
+    how: Any = "all",
     **kwargs: Any,
 ) -> pd.DataFrame:
-    return pd.read_excel(io, sheet_name=sheet_name, **kwargs).dropna(how="all")  # pyright: ignore[reportUnknownMemberType]
+    return pd.read_excel(io, sheet_name=sheet_name, **kwargs).dropna(how=how)  # pyright: ignore[reportUnknownMemberType]
 
 
-def get_value_from_worksheet(
+def validate_sheet_name(
+    sheet_name: str | Iterable[str], excelfile: pd.ExcelFile | None
+) -> str:
+    """Find first sheet that exists"""
+    if isinstance(sheet_name, str):
+        # skip verify
+        return sheet_name
+
+    if excelfile is None:
+        # get first, skip verify
+        return next(iter(sheet_name))
+
+    engine = cast("str | None", getattr(excelfile, "engine", None))
+    book = cast("Any", excelfile.book)
+    names: list[str]
+    if engine == "xlrd":
+        names = cast("list[str]", book.sheet_names())
+    elif engine == "calamine":
+        names = cast("list[str]", book.sheet_names)
+    elif engine == "openpyxl":
+        names = cast("list[str]", book.sheetnames)
+    else:
+        msg = f"Unknown engine {engine}"
+        raise ValueError(msg)
+
+    for sheet in sheet_name:
+        if sheet in names:
+            return sheet
+
+    msg = f"Sheet(s) {sheet_name} not found in available sheets {names}."
+    raise ValueError(msg)
+
+
+def _get_value_from_worksheet(
     xls: pd.ExcelFile, sheet_name: str, rowx: int, colx: int | str
 ) -> Any:
-    """
-    Note that row and column are zero base indexed
-    """
     if isinstance(colx, str):
         colx = column_index_from_string(colx) - 1
 
-    book: Any = xls.book  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
+    book = cast("Any", xls.book)
     engine = cast("str | None", getattr(xls, "engine", None))
     if engine == "xlrd":
-        return book.sheet_by_name(sheet_name).cell_value(rowx=rowx, colx=colx)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        return book.sheet_by_name(sheet_name).cell_value(rowx=rowx, colx=colx)
 
     if engine == "openpyxl":
-        return cast(
-            "int",
-            book  # pyright: ignore[reportUnknownMemberType]
-            .get_sheet_by_name(sheet_name)
-            .cell(row=rowx + 1, column=colx + 1)
-            .value,
+        return (
+            book.get_sheet_by_name(sheet_name).cell(row=rowx + 1, column=colx + 1).value
         )
 
     if engine == "calamine":
-        return book.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)[  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        return book.get_sheet_by_name(sheet_name).to_python(skip_empty_area=False)[
             rowx
         ][colx]
 
@@ -92,14 +119,31 @@ def get_value_from_worksheet(
     raise ValueError(msg)
 
 
+def get_value_from_worksheet(
+    xls: pd.ExcelFile,
+    sheet_name: str,
+    rowx: int,
+    colx: int | str,
+) -> Any:
+    """
+    Note that row and column are zero base indexed
+    """
+    try:
+        return _get_value_from_worksheet(xls, sheet_name, rowx=rowx, colx=colx)
+    except IndexError:
+        return None
+
+
 @contextmanager
 def as_excelfile(
     path_or_excelfile: Path | BytesIO | pd.ExcelFile,
+    **kwargs: Any,
 ) -> Generator[pd.ExcelFile]:
     if isinstance(path_or_excelfile, pd.ExcelFile):
         yield path_or_excelfile
     else:
-        yield pd.ExcelFile(path_or_excelfile)
+        with pd.ExcelFile(path_or_excelfile, **kwargs) as xls:
+            yield xls
 
 
 def get_frame_with_len_check(

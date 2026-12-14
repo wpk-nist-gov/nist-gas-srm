@@ -6,6 +6,7 @@ import itertools
 import operator
 import re
 from collections.abc import MutableMapping
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from .missing import MISSING
@@ -19,13 +20,70 @@ if TYPE_CHECKING:
     T = TypeVar("T")
 
 
-# * Dataframe/excel utils
+JSON_PATTERN = re.compile(r".*\{.*\}.*", flags=re.DOTALL)
+
 SRM_PATTERN = re.compile(
-    r"(?P<srm_number>\d+)(?P<batch>\w+)?(:?-(?P<lot>\w*))?",
-    flags=re.IGNORECASE,
+    r"""
+    (?:srm)?        # Optional prefix
+    \s*             # Optional whitespace
+    (?P<srm_number> # SRM number
+    \d+
+    )
+    \s*             # Optional whitespace
+    (?P<batch>      # Optional batch
+    \w+
+    )?
+    (?:-            # Lot number
+    (?P<lot>
+        [a-z0-9_-]+
+    )
+    )?
+    (?:\.(r|v)      # Optional revision/version
+    (?P<version>
+        \S+
+    )
+    )?
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
 )
 
-JSON_PATTERN = re.compile(r".*\{.*\}.*", flags=re.DOTALL)
+LOT_TEMPLATE_PATTERN = re.compile(
+    r"""
+    (?P<series>\d+)
+    -
+    (?P<lot>[a-z]+)
+    -
+    (?P<sample>\d+)
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
+)
+
+
+LOT_TEMPLATE_FALLBACK_PATTERN = re.compile(
+    r"""
+    (?P<series>\d+)
+    -
+    (?P<sample>\d+)
+    -
+    (?P<lot>[a-z]+)
+    """,
+    flags=re.IGNORECASE | re.VERBOSE,
+)
+
+
+def parse_nist_serial_number(s: str) -> dict[str, str]:
+    for pattern in (LOT_TEMPLATE_PATTERN, LOT_TEMPLATE_FALLBACK_PATTERN):
+        if (m := pattern.match(s)) is not None:
+            return m.groupdict()
+
+    msg = f"Failed to parse nist serial number {s}"
+    raise ValueError(msg)
+
+
+def infer_lot_from_nist_serial_number(s: str) -> str:
+    """Convert sample id to lot"""
+    d = parse_nist_serial_number(s)
+    return f"{d['series']}-{d['lot']}-{'X' * len(d['sample'])}"
 
 
 def flatten_dict(
@@ -74,6 +132,7 @@ def unflatten_dict(flat_dict: dict[str, Any], separator: str = ".") -> dict[str,
 def get_in(
     keys: str | Iterable[Hashable],
     nested_dict: Mapping[Any, Any],
+    *,
     split: str | None = ".",
     default: Any | MissingType = MISSING,
     factory: Callable[[], Any] | None = None,
@@ -109,5 +168,12 @@ def get_in(
         if default is not MISSING:
             return default
 
-    msg = f"Keys {keys} not found and no default or factory"
+    msg = f"Keys {list(keys)} not found and no default or factory"
     raise ValueError(msg)
+
+
+def maybe_get_path(x: Any) -> Path | str:
+    try:
+        return Path(x)
+    except TypeError:
+        return str(x)
