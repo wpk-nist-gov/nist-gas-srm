@@ -328,9 +328,7 @@ def get_srms(
     lot: str | None = None,
     srm_query: SRMQueryMultType = None,
     table_id: TableIDMultType = None,
-    measurements_table_id: GenericTableIDMultType = None,
-    standard_analysis_table_id: GenericTableIDMultType = None,
-    rcert_table_id: GenericTableIDMultType = None,
+    table_id_name: SubTableType = None,
     complete: bool = False,
     subtable: SubTableType = None,
     one: bool = False,
@@ -344,9 +342,7 @@ def get_srms(
             lot=lot,
             srm_query=srm_query,
             table_id=table_id,
-            measurements_table_id=measurements_table_id,
-            standard_analysis_table_id=standard_analysis_table_id,
-            rcert_table_id=rcert_table_id,
+            table_id_name=table_id_name,
             one=one,
         )
         model = basemodels.srm.PUBLIC_TYPES_COMPLETE_SUBTABLE_MAPPING[

@@ -3,7 +3,7 @@
 import logging
 import uuid
 from collections.abc import Iterable, Sequence
-from typing import Any, cast, overload
+from typing import overload
 
 import pandas as pd
 from sqlalchemy.engine.result import ScalarResult
@@ -12,6 +12,7 @@ from sqlmodel import Session, and_ as sql_and_, or_ as sql_or_, select
 
 from nist_gas_srm import basemodels
 from nist_gas_srm.basemodels.keys import IDPrimaryKey
+from nist_gas_srm.core.typing import SubTableType
 from nist_gas_srm.excel.interface import excel_to_json
 
 from . import models
@@ -164,6 +165,13 @@ def _get_where_from_table_id(
 #     )
 
 
+SUBTABLE_TO_CLS_MAPPIND: dict[SubTableType, type[IDPrimaryKey]] = {
+    "measurements": models.Measurements,
+    "standard-analysis": models.StandardAnalysisTable,
+    "rcert": models.RCertTable,
+}
+
+
 def _get_srm_result(
     *,
     session: Session,
@@ -175,28 +183,21 @@ def _get_srm_result(
     | Sequence[str | basemodels.srm.SRMQuery]
     | None = None,
     table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
-    # table_id_name: SubTableType = None,
-    measurements_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
-    standard_analysis_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
-    rcert_table_id: uuid.UUID | Sequence[uuid.UUID] | None = None,
+    table_id_name: SubTableType = None,
 ) -> ScalarResult[models.SRMTable]:
 
     query = select(models.SRMTable)
-    for model, table_id_ in [
-        (models.SRMTable, table_id),
-        (models.Measurements, measurements_table_id),
-        (models.StandardAnalysisTable, standard_analysis_table_id),
-        (models.RCertTable, rcert_table_id),
-    ]:
-        if table_id is not None:
-            where_ = _get_where_from_table_id(  # pyright: ignore[reportUnknownVariableType]
-                cast("Any", table_id_),
-                model=cast("Any", model),
-            )
-            if model != models.SRMTable:
-                query = query.join(model)
-            query = query.where(where_)  # pyright: ignore[reportUnknownArgumentType]
-            return session.exec(query)
+
+    if table_id is not None:
+        model: type[IDPrimaryKey]
+        if table_id_name is None:
+            model = models.SRMTable
+        else:
+            model = SUBTABLE_TO_CLS_MAPPIND[table_id_name]
+            query = query.join(model)
+        where_ = _get_where_from_table_id(table_id, model=model)
+        query = query.where(where_)
+        return session.exec(query)
 
     if srm_query is not None:
         where_ = _get_where_from_srm_query_maybe_fuzzy(srm_query)
@@ -221,6 +222,7 @@ def get_srm(
     lot: str | None = None,
     srm_query: str | basemodels.srm.SRMQuery | None = None,
     table_id: uuid.UUID | None = None,
+    table_id_name: SubTableType = None,
 ) -> models.SRMTable:
     """Get single srm"""
     return _get_srm_result(
@@ -230,6 +232,7 @@ def get_srm(
         lot=lot,
         srm_query=srm_query,
         table_id=table_id,
+        table_id_name=table_id_name,
     ).one()
 
 
@@ -241,9 +244,7 @@ def get_srms(
     lot: str | None = None,
     srm_query: Sequence[str | basemodels.srm.SRMQuery] | None = None,
     table_id: Sequence[uuid.UUID] | None = None,
-    measurements_table_id: Sequence[uuid.UUID] | None = None,
-    standard_analysis_table_id: Sequence[uuid.UUID] | None = None,
-    rcert_table_id: Sequence[uuid.UUID] | None = None,
+    table_id_name: SubTableType = None,
     one: bool = False,
 ) -> Sequence[models.SRMTable]:
     """Get multiple srm"""
@@ -254,9 +255,7 @@ def get_srms(
         lot=lot,
         srm_query=srm_query,
         table_id=table_id,
-        measurements_table_id=measurements_table_id,
-        standard_analysis_table_id=standard_analysis_table_id,
-        rcert_table_id=rcert_table_id,
+        table_id_name=table_id_name,
     )
 
     if one:
