@@ -601,7 +601,7 @@ class RCertOutliersCreate(RCertOutliersBase, SQLDataFrameInterface):
 
         # Start position depends on r code version
         def _find_start_row() -> tuple[int, int] | None:
-            for row, col in [(78, 0), (71, 0), (71, 1)]:
+            for row, col in ((78, 0), (71, 0), (71, 1)):
                 if (
                     get_value_from_worksheet(
                         excelfile,

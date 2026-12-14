@@ -1,5 +1,5 @@
 """Create initial data from files"""
-# pylint: disable=duplicate-code
+# pylint: disable=duplicate-code,consider-using-namedtuple-or-dataclass
 # ruff:file-ignore[undocumented-public-function]
 
 from __future__ import annotations
@@ -280,7 +280,7 @@ def main(argv: Sequence[str] | None = None) -> bool:
             # add_srm(session, path=path)  # ruff: ignore[commented-out-code]
             try:
                 good_paths.append(add_srm(session, path=path))
-            except Exception as e:  # ruff: ignore[blind-except]
+            except Exception as e:  # ruff: ignore[blind-except]  # pylint: disable=broad-exception-caught
                 bad_paths[str(path)] = str(e)
                 logger.warning("Error with path %s", path)
 

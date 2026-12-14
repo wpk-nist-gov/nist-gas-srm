@@ -91,15 +91,14 @@ class SampleIDAndNumberUpdate(SQLModel):
         if self.serial is None or self.number is None:
             return self
 
-        number = int(parse_nist_serial_number(self.serial)["sample"])
-        if number != self.number:
+        if int(parse_nist_serial_number(self.serial)["sample"]) != self.number:
             msg = f"{type(self).__name__}: serial number {self.serial} inconsistent with sample number {self.number}"
             logger.warning(msg)
             warnings.warn(msg, stacklevel=2)
         return self
 
 
-class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterface):
+class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterface):  # pylint: disable=abstract-method  # to be overridden below
     number: Annotated[int | None, Field(validation_alias="SampleNo", exclude=True)] = (
         None
     )
@@ -110,8 +109,7 @@ class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterfa
             return self
 
         serial = cast("str", getattr(self, "serial"))  # ruff: ignore[get-attr-with-constant]
-        number = int(parse_nist_serial_number(serial)["sample"])
-        if number != self.number:
+        if (number := int(parse_nist_serial_number(serial)["sample"])) != self.number:
             msg = f"{type(self).__name__}: serial number {serial} inconsistent with sample number {self.number}"
             logger.warning(msg)
             warnings.warn(msg, stacklevel=2)
