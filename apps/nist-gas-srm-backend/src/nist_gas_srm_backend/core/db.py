@@ -18,7 +18,7 @@ engine = create_engine(
 # raise ValueError
 
 
-def init_db(session: Session) -> None:  # ruff:ignore[unused-function-argument]
+def init_db(session: Session) -> None:  # ruff:ignore[unused-function-parameter]
     # Tables should be created with Alembic migrations
     # But if you don't want to use migrations, create
     # the tables un-commenting the next lines

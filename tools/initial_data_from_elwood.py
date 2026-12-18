@@ -280,7 +280,7 @@ def main(argv: Sequence[str] | None = None) -> bool:
             # add_srm(session, path=path)  # ruff: ignore[commented-out-code]
             try:
                 good_paths.append(add_srm(session, path=path))
-            except Exception as e:  # ruff: ignore[blind-except]  # pylint: disable=broad-exception-caught
+            except Exception as e:  # ruff: ignore[catch-exception-or-base-exception]  # pylint: disable=broad-exception-caught
                 bad_paths[str(path)] = str(e)
                 logger.warning("Error with path %s", path)
 
