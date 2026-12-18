@@ -41,7 +41,7 @@ DataModelT2 = TypeVar("DataModelT2", bound=SQLModel)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # ruff:ignore[unused-function-argument]
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:  # ruff:ignore[unused-function-parameter]
     # 1. Startup: Code here runs BEFORE the application starts accepting requests
     with Session(engine) as session:
         init_db(session)

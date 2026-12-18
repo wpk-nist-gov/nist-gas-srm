@@ -108,7 +108,7 @@ class SampleIDAndNumberSQLDataFrameInterface(excel.interface.SQLDataFrameInterfa
         if self.number is None:
             return self
 
-        serial = cast("str", getattr(self, "serial"))  # ruff: ignore[get-attr-with-constant]
+        serial = cast("str", getattr(self, "serial"))  # ruff: ignore[getattr-with-constant]
         if (number := int(parse_nist_serial_number(serial)["sample"])) != self.number:
             msg = f"{type(self).__name__}: serial number {serial} inconsistent with sample number {self.number}"
             logger.warning(msg)

@@ -87,7 +87,7 @@ class _AliasedGroup(TyperGroup):
         return None  # pragma: no cover
 
     @override
-    def list_commands(self, ctx: Any) -> list[str]:  # ruff: ignore[unused-method-argument]
+    def list_commands(self, ctx: Any) -> list[str]:  # ruff: ignore[unused-method-parameter]
         return list(self.commands)
 
 
@@ -101,7 +101,7 @@ app.add_typer(app_post, name="post")
 
 @app.callback()
 def main(
-    version: Annotated[  # ruff: ignore[unused-function-argument]
+    version: Annotated[  # ruff: ignore[unused-function-parameter]
         bool,
         typer.Option("--version", "-v", callback=_callback_version, is_eager=True),
     ] = False,
@@ -267,9 +267,9 @@ def get_srm(
     complete: COMPLETE_OPTION = False,
     subtable: SUBTABLE_OPTION = None,
     pretty: PRETTY_OPTION = False,
-    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-argument]
+    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-parameter]
     url: str | None = "/srms",
-    all_: ALL_OPTION = False,  # ruff: ignore[unused-function-argument]
+    all_: ALL_OPTION = False,  # ruff: ignore[unused-function-parameter]
 ) -> None:
 
     params: dict[str, Any] = _get_dict_drop_drop_none(
@@ -301,8 +301,8 @@ def get_excel(
     srm_query: SRM_QUERY_OPTION = None,
     table_id: TABLE_ID_MULT_OPTION = None,
     subtable: SUBTABLE_OPTION = None,
-    pretty: PRETTY_OPTION = False,  # ruff: ignore[unused-function-argument]
-    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-argument]
+    pretty: PRETTY_OPTION = False,  # ruff: ignore[unused-function-parameter]
+    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-parameter]
 ) -> None:
 
     params: dict[str, Any] = _get_dict_drop_drop_none(
@@ -332,7 +332,7 @@ def post_excel(
     srm_query: SRM_QUERY_OPTION = None,
     pretty: PRETTY_OPTION = False,
     infer: INFER_METADATA_OPTION = False,
-    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-argument]
+    verbose: VERBOSE_OPTIONS = None,  # ruff: ignore[unused-function-parameter]
 ) -> None:
 
     params: dict[str, Any] = _get_dict_drop_drop_none(
