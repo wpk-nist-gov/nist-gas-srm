@@ -213,8 +213,12 @@ ignore = [
     "undocumented-public-init",                     # - Missing docstring in __init__
     "undocumented-raised-exception",                # - Missing raises from documentation
 ]
+<<<<<<< before updating
 # fixable/unfixable
 fixable = [ "ALL" ]
+=======
+# fixable = [ "ALL" ]
+>>>>>>> after updating
 unfixable = [
     "ERA",
     "non-augmented-assignment",
