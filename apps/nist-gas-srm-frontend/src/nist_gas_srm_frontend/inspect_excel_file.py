@@ -39,7 +39,7 @@ class EditableTableBase:
             **kwargs,
             key=self.key,
         )
-        return self.table  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        return self.table  # type: ignore[no-any-return] # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
 
     @property
     def key(self) -> str:

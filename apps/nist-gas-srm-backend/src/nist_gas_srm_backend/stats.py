@@ -21,7 +21,7 @@ def get_standards_data_stats_table(
     """
 
     def _calc_stderr(g: pd.Series) -> float:
-        return g.std() / sqrt(min(count_max, g.count()))
+        return g.std() / sqrt(min(count_max, g.count()))  # type: ignore[no-any-return]
 
     grouped = df.groupby("name")
 
