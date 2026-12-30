@@ -93,10 +93,13 @@ docs = [
     "sphinx-copybutton",
 ]
 # other groups
+<<<<<<< before updating
 apps = [
     "nist-gas-srm-backend",
     "nist-gas-srm-frontend",
 ]
+=======
+>>>>>>> after updating
 basedpyright = [ "basedpyright>=1.40.3" ]
 docs-live = [
     "sphinx-autobuild",
